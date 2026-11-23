@@ -8,3 +8,5 @@ services:
         exclude:
             - '../src/Entity/'
             - '../src/Kernel.php'
+parameters:
+    app.pac_token: '%env(PAC_TOKEN)%'

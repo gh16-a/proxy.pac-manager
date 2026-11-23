@@ -14,8 +14,12 @@
     <div class="d-flex gap-3 align-items-center">
         <a class="nav-link text-light" href="{{ path('app_proxy_index') }}">Прокси</a>
         <a class="nav-link text-light" href="{{ path('app_rule_index') }}">Правила</a>
-        <a class="nav-link text-warning" href="{{ path('app_pac') }}" download="proxy.pac">Скачать proxy.pac</a>
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_pac', { token: pac_token }) }}">PAC-файл</a>
+            <a class="nav-link text-light" href="{{ path('pac_import') }}">Импорт PAC</a>
+        {% endif %}
         {% if app.user %}
+            <a class="nav-link text-light" href="{{ path('app_pac_preview') }}">Содержимое proxy.pac</a>
             <span class="text-light">{{ app.user.email }}</span>
             <a class="btn btn-outline-light btn-sm" href="{{ path('app_logout') }}">Выйти</a>
         {% endif %}

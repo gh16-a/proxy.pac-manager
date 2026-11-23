@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use Doctrine\Common\Collections\Collection;
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
@@ -26,20 +28,108 @@ class ProxyServer
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $comment = null;
 
-    public function getId(): ?int { return $this->id; }
-    public function getName(): string { return $this->name; }
-    public function setName(string $name): static { $this->name = $name; return $this; }
-    public function getHost(): string { return $this->host; }
-    public function setHost(string $host): static { $this->host = trim($host); return $this; }
-    public function getPort(): int { return $this->port; }
-    public function setPort(int $port): static { $this->port = $port; return $this; }
-    public function isActive(): bool { return $this->active; }
-    public function setActive(bool $active): static { $this->active = $active; return $this; }
-    public function getComment(): ?string { return $this->comment; }
-    public function setComment(?string $comment): static { $this->comment = $comment; return $this; }
+    #[ORM\Column(type: 'string', length: 16, options: ['default' => 'PROXY'])]
+    private string $scheme = 'PROXY';
+
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+    public function getName(): string
+    {
+        return $this->name;
+    }
+    public function setName(string $name): static
+    {
+        $this->name = $name;
+        return $this;
+    }
+    public function getHost(): string
+    {
+        return $this->host;
+    }
+    public function setHost(string $host): static
+    {
+        $this->host = trim($host);
+        return $this;
+    }
+    public function getPort(): int
+    {
+        return $this->port;
+    }
+    public function setPort(int $port): static
+    {
+        $this->port = $port;
+        return $this;
+    }
+    public function isActive(): bool
+    {
+        return $this->active;
+    }
+    public function setActive(bool $active): static
+    {
+        $this->active = $active;
+        return $this;
+    }
+    public function getComment(): ?string
+    {
+        return $this->comment;
+    }
+    public function setComment(?string $comment): static
+    {
+        $this->comment = $comment;
+        return $this;
+    }
 
     public function getProxyString(): string
     {
-        return sprintf('PROXY %s:%d', $this->host, $this->port);
+        return sprintf('%s %s:%d', $this->scheme, $this->host, $this->port);
     }
+
+    public function getScheme(): string
+    {
+        return $this->scheme;
+    }
+
+    public function setScheme(string $scheme): self
+    {
+        $this->scheme = $scheme;
+        return $this;
+    }
+
+    #[ORM\OneToMany(targetEntity: PacRule::class, mappedBy: 'proxy', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['priority' => 'ASC'])]
+    private Collection $rules;
+
+    public function __construct()
+    {
+        $this->rules = new ArrayCollection();
+    }
+
+    /** @return Collection<int, PacRule> */
+    public function getRules(): Collection
+    {
+        return $this->rules;
+    }
+
+    public function addRule(PacRule $rule): static
+    {
+        if (!$this->rules->contains($rule)) {
+            $this->rules->add($rule);
+            $rule->setProxy($this);
+        }
+        return $this;
+    }
+
+    public function removeRule(PacRule $rule): static
+    {
+        if ($this->rules->removeElement($rule)) {
+            if ($rule->getProxy() === $this) {
+                $rule->setProxy(null);
+            }
+        }
+        return $this;
+    }
+
 }

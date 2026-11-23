@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Импорт proxy.pac{% endblock %}
+
+{% block body %}
+<div class="container mt-3">
+    <h1 class="h3 mb-3">Импорт proxy.pac</h1>
+
+    {% for label, messages in app.flashes(['success', 'error']) %}
+        {% for message in messages %}
+            <div class="alert alert-{{ label == 'error' ? 'danger' : 'success' }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endfor %}
+
+    <div class="col-md-6">
+        {{ form_start(form, { attr: { novalidate: 'novalidate' } }) }}
+            <div class="mb-3">
+                {{ form_label(form.file) }}
+                {{ form_widget(form.file, { attr: { class: 'form-control' } }) }}
+                {{ form_errors(form.file) }}
+            </div>
+            <button type="submit" class="btn btn-primary">Импортировать</button>
+            <a class="btn btn-outline-secondary" href="{{ path('app_rule_index') }}">Назад</a>
+        {{ form_end(form) }}
+    </div>
+
+    <div class="text-muted small mt-3">
+        Парсер распознаёт условия <code>dnsDomainIs</code> и <code>shExpMatch</code>,
+        значения <code>PROXY</code>, <code>SOCKS</code>, <code>SOCKS5</code>, <code>HTTPS</code>.
+        Закомментированные блоки <code>/* ... */</code> игнорируются. Прокси и домены
+        добавляются к существующим данным, дубликаты пропускаются.
+    </div>
+</div>
+{% endblock %}

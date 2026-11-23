@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="tests/bootstrap.php"
+         colors="true">
+    <php>
+        <env name="APP_ENV" value="test" force="true"/>
+        <env name="APP_DEBUG" value="1"/>
+        <env name="KERNEL_CLASS" value="App\Kernel"/>
+        <env name="DATABASE_URL_NOT_USED" value="postgresql://pac:!ChangeMe!@blabla:5432/pac_test?serverVersion=16&amp;charset=utf8"/>
+        <env name="SYMFONY_DEPRECATIONS_HELPER" value="display_notices=1"/>
+    </php>
+    <testsuites>
+        <testsuite name="Unit"><directory>tests/Unit</directory></testsuite>
+        <testsuite name="Functional"><directory>tests/Functional</directory></testsuite>
+    </testsuites>
+</phpunit>
+

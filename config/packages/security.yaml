@@ -22,10 +22,12 @@ security:
                 username_parameter: email
                 password_parameter: password
                 enable_csrf: true
+                default_target_path: app_proxy_index
+                always_use_default_target_path: true
             logout:
                 path: app_logout
 
     access_control:
-        - { path: ^/proxy\.pac$, roles: PUBLIC_ACCESS }
+        - { path: ^/pac/, roles: PUBLIC_ACCESS } 
         - { path: ^/login$, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_USER }

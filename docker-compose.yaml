@@ -18,12 +18,17 @@ services:
         depends_on:
             db:
                 condition: service_healthy
+        env_file:
+          - .env
+#          - .env.${APP_ENV:-dev}        # Docker подставит dev или prod
+          - .env.${APP_ENV:-dev}.local  # Docker подставит dev или prod
         environment:
-            APP_ENV: ${APP_ENV:-prod}
-            APP_SECRET: ${APP_SECRET:?set in .env}
-            DATABASE_URL: postgresql://pac:${DB_PASSWORD}@db:5432/pac?serverVersion=16&charset=utf8
-            ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
-            ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+            APP_ENV: ${APP_ENV:-dev}
+#            DATABASE_URL: postgresql://pac:${DB_PASSWORD:-changeme}@postgres:5432/pac?serverVersion=16
+#            APP_SECRET: ${APP_SECRET:?set in .env}
+#            DATABASE_URL: postgresql://pac:${DB_PASSWORD}@db:5432/pac?serverVersion=16&charset=utf8
+#            ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+#            ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
         volumes:
             - ./:/var/www
             - vendor_data:/var/www/vendor

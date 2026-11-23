@@ -33,7 +33,7 @@
                 </form>
             </td>
             <td class="text-end">
-                <a class="btn btn-sm btn-outline-primary" href="{{ path('app_proxy_edit', {id: proxy.id}) }}">Править</a>
+                <a href="{{ path('app_proxy_edit', {id: proxy.id}) }}" class="btn btn-sm btn-outline-primary">Редактировать</a>
                 <form method="post" action="{{ path('app_proxy_delete', {id: proxy.id}) }}" class="delete-form d-inline">
                     <input type="hidden" name="_token" value="{{ csrf_token('delete_proxy_' ~ proxy.id) }}">
                     <button class="btn btn-sm btn-outline-danger">Удалить</button>
