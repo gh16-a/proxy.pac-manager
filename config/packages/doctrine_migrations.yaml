@@ -1,0 +1,8 @@
+doctrine_migrations:
+    migrations_paths:
+        'DoctrineMigrations': '%kernel.project_dir%/migrations'
+    check_database_platform: true
+    storage:
+        table_storage:
+            table_name: migration_versions
+            version_column_name: version

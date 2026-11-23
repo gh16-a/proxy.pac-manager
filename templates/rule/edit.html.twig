@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<h1 class="h3 mb-3">Правка правила: {{ rule.pattern }}</h1>
+<div class="col-md-6">
+{{ form_start(form) }}
+    {{ form_widget(form) }}
+    <button class="btn btn-primary mt-2">Сохранить</button>
+    <a class="btn btn-outline-secondary mt-2" href="{{ path('app_rule_index') }}">Назад</a>
+{{ form_end(form) }}
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<h1 class="h3 mb-3">Прокси-серверы</h1>
+
+{{ form_start(form) }}
+    <div class="row g-2 align-items-end">
+        <div class="col-md-2">{{ form_row(form.name) }}</div>
+        <div class="col-md-3">{{ form_row(form.host) }}</div>
+        <div class="col-md-1">{{ form_row(form.port) }}</div>
+        <div class="col-md-3">{{ form_row(form.comment) }}</div>
+        <div class="col-md-1">
+            <div class="form-check mb-2">{{ form_row(form.active) }}</div>
+        </div>
+        <div class="col-md-2"><button class="btn btn-primary">Добавить</button></div>
+    </div>
+{{ form_end(form) }}
+
+<table class="table table-striped mt-3" id="proxy-table">
+    <thead><tr><th>Название</th><th>Хост:порт</th><th>Комментарий</th><th>Активен</th><th></th></tr></thead>
+    <tbody>
+    {% for proxy in proxies %}
+        <tr>
+            <td>{{ proxy.name }}</td>
+            <td>{{ proxy.host }}:{{ proxy.port }}</td>
+            <td>{{ proxy.comment }}</td>
+            <td>
+                <form method="post" action="{{ path('app_proxy_toggle', {id: proxy.id}) }}" class="toggle-form d-inline">
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete_proxy_' ~ proxy.id) }}">
+                    <button class="btn btn-sm btn-{{ proxy.active ? 'success' : 'secondary' }}">
+                        {{ proxy.active ? 'да' : 'нет' }}
+                    </button>
+                </form>
+            </td>
+            <td class="text-end">
+                <a class="btn btn-sm btn-outline-primary" href="{{ path('app_proxy_edit', {id: proxy.id}) }}">Править</a>
+                <form method="post" action="{{ path('app_proxy_delete', {id: proxy.id}) }}" class="delete-form d-inline">
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete_proxy_' ~ proxy.id) }}">
+                    <button class="btn btn-sm btn-outline-danger">Удалить</button>
+                </form>
+            </td>
+        </tr>
+    {% else %}
+        <tr><td colspan="5" class="text-muted">Пока пусто.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
+
+{% block js %}
+<script>
+$(function () {
+    $('.delete-form').on('submit', function (e) {
+        if (!confirm('Удалить? Связанные с этим прокси правила будут удалены тоже.')) {
+            e.preventDefault();
+        }
+    });
+});
+</script>
+{% endblock %}
