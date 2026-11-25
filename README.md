@@ -119,6 +119,10 @@ docker compose exec php cat /var/www/var/proxy.pac
 docker compose exec php php bin/console app:pac:generate --output=/var/www/var/pac/proxy.pac
 ```
 
+```bash
+docker compose exec php php bin/console app:pac:generate --dry-run
+```
+
 Типовые сценарии:
 
 - **проверка после правки правил** — `--dry-run` и глазами смотрим, какие
