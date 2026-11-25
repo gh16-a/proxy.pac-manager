@@ -25,10 +25,10 @@
             <td>{{ proxy.host }}:{{ proxy.port }}</td>
             <td>{{ proxy.comment }}</td>
             <td>
-                <form method="post" action="{{ path('app_proxy_toggle', {id: proxy.id}) }}" class="toggle-form d-inline">
-                    <input type="hidden" name="_token" value="{{ csrf_token('delete_proxy_' ~ proxy.id) }}">
-                    <button class="btn btn-sm btn-{{ proxy.active ? 'success' : 'secondary' }}">
-                        {{ proxy.active ? 'да' : 'нет' }}
+                <form method="post" action="{{ path('app_proxy_toggle', {id: proxy.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('toggle_proxy_' ~ proxy.id) }}">
+                    <button class="btn btn-sm btn-{{ proxy.active ? 'warning' : 'success' }}">
+                        {{ proxy.active ? 'Выключить' : 'Включить' }}
                     </button>
                 </form>
             </td>
