@@ -28,10 +28,10 @@ class PacGenerator
             );
         }
 
-        $now = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format(DATE_ATOM);
+        $lastModified = ($this->lastModified()?->setTimezone(new \DateTimeZone('UTC')))->format(DATE_ATOM) ?? '-';
 
         return implode("\n", [
-            '// proxy.pac — сгенерировано PAC Manager ' . $now,
+            '// proxy.pac — изменено PAC Manager ' . $lastModified,
             'function matchDomain(host, domain) {',
             '    if (!domain) return false;',
             '    if (domain.indexOf("*") !== -1) {',
@@ -64,5 +64,22 @@ class PacGenerator
             '    return "DIRECT";',
             '}',
         ]);
+    }
+    /**
+     * дата последнего изменения списка прокси или правил
+     */
+    public function lastModified(): ?\DateTimeImmutable
+    {
+        $ruleDate = $this->em->createQuery(
+            'SELECT MAX(r.updatedAt) FROM App\Entity\PacRule r'
+        )->getSingleScalarResult();
+
+        $proxyDate = $this->em->createQuery(
+            'SELECT MAX(p.updatedAt) FROM App\Entity\ProxyServer p'
+        )->getSingleScalarResult();
+
+        $dates = array_filter([$ruleDate, $proxyDate]);
+
+        return $dates === [] ? null : new \DateTimeImmutable(max($dates));
     }
 }
