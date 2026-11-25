@@ -74,7 +74,7 @@ class ProxyEditTest extends WebTestCase
         $this->assertCount(2, $saved);
         $this->assertSame('*.added-via-test.local', end($saved)->getPattern());
         $this->assertSame($proxy->getId(), end($saved)->getProxy()->getId());
-        $this->assertSame('SOCKS5', end($saved)->getProxy()->getType());
+        $this->assertSame('SOCKS5', end($saved)->getProxy()->getScheme());
     }
 
     public function testRemovingRuleDeletesIt(): void

@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Service\PacGenerator;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -13,7 +14,8 @@ class PacController
         private PacGenerator $generator,
         #[\Symfony\Component\DependencyInjection\Attribute\Autowire(param: 'app.pac_token')]
         private string $pacToken,
-    ) {}
+    ) {
+    }
 
     /**
      * Публичный маршрут: браузеры запрашивают PAC без авторизации.
@@ -21,16 +23,26 @@ class PacController
      * за PAC-файлом, а редирект на логин превратил бы PAC в HTML и сломал прокси.
      */
     #[Route('/pac/{token}/proxy.pac', name: 'app_pac')]
-    public function pac(string $token): Response
+    public function pac(Request $request, string $token): Response
     {
         if (!hash_equals($this->pacToken, $token)) {
-            // 403 без редиректа: для PAC честный отказ лучше страницы логина
             throw new AccessDeniedHttpException();
         }
 
-        return new Response($this->generator->generate(), 200, [
+        $content = $this->generator->generate();
+        $etag = '"' . hash('sha256', $content) . '"';
+
+        $response = new Response($content, 200, [
             'Content-Type' => 'application/x-ns-proxy-autoconfig',
-            'Cache-Control' => 'no-cache',
+            'Cache-Control' => 'no-cache', // кэш обязан перепроверить, но 304 сделает это дешёвым
+            'ETag' => $etag,
         ]);
+
+        if ($response->isNotModified($request)) {
+            return $response; // 304 с пустым телом — браузер использует локальную копию
+        }
+
+        return $response;
     }
+
 }
