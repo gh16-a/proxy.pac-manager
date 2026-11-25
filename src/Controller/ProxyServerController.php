@@ -27,13 +27,13 @@ class ProxyServerController extends AbstractController
     public function index(Request $request): Response
     {
         $proxy = new ProxyServer();
-        $form = $this->createProxyForm($proxy);
+        $form = $this->createForm(ProxyServerType::class, $proxy, ['add_active' => true]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $this->em->persist($proxy);
             $this->em->flush();
-            $this->addFlash('success', 'Прокси добавлен.');
+            $this->addFlash('success', 'flash.proxy_added');
 
             return $this->redirectToRoute('app_proxy_index');
         }
@@ -52,7 +52,7 @@ class ProxyServerController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $this->em->flush();
-            $this->addFlash('success', 'Прокси и домены сохранены.');
+            $this->addFlash('success', 'flash.proxy_saved');
             return $this->redirectToRoute('app_proxy_edit', ['id' => $proxy->getId()]);
         }
 
@@ -68,7 +68,7 @@ class ProxyServerController extends AbstractController
         if ($this->isCsrfTokenValid('delete_proxy_' . $proxy->getId(), (string) $request->request->get('_token'))) {
             $this->em->remove($proxy);
             $this->em->flush();
-            $this->addFlash('success', 'Прокси удалён вместе со связанными правилами.');
+            $this->addFlash('success', 'flash.proxy_deleted');
         }
 
         return $this->redirectToRoute('app_proxy_index');
@@ -85,35 +85,4 @@ class ProxyServerController extends AbstractController
         return $this->redirectToRoute('app_proxy_index');
     }
 
-    private function createProxyForm(ProxyServer $proxy): \Symfony\Component\Form\FormInterface
-    {
-        return $this->createFormBuilder($proxy, ['attr' => ['class' => 'row gx-2 gy-2 align-items-end']])
-            ->add('name', TextType::class, [
-                'label' => 'Название',
-                'constraints' => [new Assert\NotBlank()],
-            ])
-            ->add('host', TextType::class, [
-                'label' => 'Хост / IP',
-                'constraints' => [new Assert\NotBlank()],
-            ])
-            ->add('port', IntegerType::class, [
-                'label' => 'Порт',
-                'constraints' => [new Assert\Range(['min' => 1, 'max' => 65535])],
-            ])
-            ->add('comment', TextType::class, ['label' => 'Комментарий', 'required' => false])
-            ->add('active', CheckboxType::class, ['label' => 'Активен', 'required' => false])
-            ->add('scheme', ChoiceType::class, [
-                'label' => 'Тип прокси',
-                'choices' => [
-                    'HTTP (PROXY)' => 'PROXY',
-                    'HTTPS' => 'HTTPS',
-                    'SOCKS4' => 'SOCKS',
-                    'SOCKS5' => 'SOCKS5',
-                ],
-                'attr' => ['class' => 'form-select'],
-                'empty_data' => 'PROXY',
-                'constraints' => [new Assert\Choice(['PROXY', 'HTTPS', 'SOCKS', 'SOCKS5'])],
-            ])
-            ->getForm();
-    }
 }

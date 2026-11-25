@@ -1,24 +1,24 @@
 {% extends 'base.html.twig' %}
 
 {% block body %}
-<h1 class="h3 mb-3">Правила маршрутизации</h1>
+<h1 class="h3 mb-3">{{ 'page.rules.subtitle'|trans }}</h1>
 
 {{ form_start(form) }}
         <div class="row g-2 align-items-end">
         <div class="col-md-3">{{ form_row(form.pattern) }}</div>
         <div class="col-md-4">{{ form_row(form.proxy) }}</div>
         <div class="col-md-2">{{ form_row(form.priority) }}</div>
-        <div class="col-md-2"><button class="btn btn-primary">Добавить</button></div>
+        <div class="col-md-2"><button class="btn btn-primary">{{ 'action.add' | trans}}</button></div>
     </div>
 {{ form_end(form) }}
 
 <div class="mt-3">
-    <input type="text" id="test-host" class="form-control" placeholder="Проверка: введите хост, например mail.example.com">
+    <input type="text" id="test-host" class="form-control" placeholder="{{ 'form.rule.placeholder.test_host'|trans }}">
     <div id="test-result" class="text-muted small mt-1"></div>
 </div>
 
 <table class="table table-striped mt-3" id="rule-table">
-    <thead><tr><th>Приоритет</th><th>Домен / маска</th><th>Прокси</th><th></th></tr></thead>
+    <thead><tr><th>{{ 'form.rule.priority' | trans}}</th><th>{{ 'form.rule.pattern' | trans}}</th><th>{{ 'dictionary.proxy' | trans}}</th><th></th></tr></thead>
     <tbody>
     {% for rule in rules %}
         <tr data-pattern="{{ rule.pattern }}">
@@ -26,15 +26,15 @@
             <td><code>{{ rule.pattern }}</code></td>
             <td>{{ rule.proxy.name }} <span class="text-muted">({{ rule.proxy.host }}:{{ rule.proxy.port }})</span></td>
             <td class="text-end">
-                <a class="btn btn-sm btn-outline-primary" href="{{ path('app_rule_edit', {id: rule.id}) }}">Править</a>
+                <a class="btn btn-sm btn-outline-primary" href="{{ path('app_rule_edit', {id: rule.id}) }}">{{ 'action.edit'|trans }}</a>
                 <form method="post" action="{{ path('app_rule_delete', {id: rule.id}) }}" class="delete-form d-inline">
                     <input type="hidden" name="_token" value="{{ csrf_token('delete_rule_' ~ rule.id) }}">
-                    <button class="btn btn-sm btn-outline-danger">Удалить</button>
+                    <button class="btn btn-sm btn-outline-danger">{{ 'action.delete'|trans }}</button>
                 </form>
             </td>
         </tr>
     {% else %}
-        <tr><td colspan="4" class="text-muted">Правил нет — весь трафик пойдёт напрямую.</td></tr>
+        <tr><td colspan="4" class="text-muted">{{ 'form.rule.when_empty' | trans}}</td></tr>
     {% endfor %}
     </tbody>
 </table>
@@ -43,6 +43,7 @@
 {% block js %}
 <script>
 function matchDomain(host, domain) {
+    domain = String(domain || '');  // всегда строка
     if (!domain) return false;
     if (domain.indexOf('*') !== -1) {
         var re = new RegExp('^' + domain.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^.]*') + '$', 'i');
@@ -53,24 +54,24 @@ function matchDomain(host, domain) {
 
 $(function () {
     $('.delete-form').on('submit', function (e) {
-        if (!confirm('Удалить правило?')) e.preventDefault();
+        if (!confirm('{{ "form.rule.popup.onDelete"|trans }}')) e.preventDefault();
     });
 
     $('#test-host').on('input', function () {
         var host = $(this).val().trim().toLowerCase();
         var hit = null;
         $('#rule-table tbody tr').each(function () {
-            if (!hit && matchDomain(host, $(this).data('pattern'))) {
+            if (!hit && matchDomain(host, $(this).attr('data-pattern'))) {
                 hit = $(this);
             }
         });
         $('#test-result').removeClass().addClass('small mt-1');
         if (host && hit) {
             hit.addClass('table-success').siblings().removeClass('table-success');
-            $('#test-result').addClass('text-success').text('Сработает правило: ' + hit.data('pattern'));
+            $('#test-result').addClass('text-success').text('{{ "form.rule.test.found"| trans }} ' + hit.data('pattern'));
         } else if (host) {
             $('#rule-table tbody tr').removeClass('table-success');
-            $('#test-result').addClass('text-danger').text('Прямое соединение (DIRECT)');
+            $('#test-result').addClass('text-danger').text('{{ "form.rule.test.notFound"| trans }}');
         } else {
             $('#rule-table tbody tr').removeClass('table-success');
         }

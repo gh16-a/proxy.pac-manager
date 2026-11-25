@@ -31,10 +31,11 @@ class RuleEditTest extends WebTestCase
         $this->logInAsAdmin();
         $rule = $this->seedRule('*.corp.example', 1);
 
-        $crawler = $this->client->request('GET', '/rules/' . $rule->getId() . '/edit');
+        $url = $this->generateUrl('app_rule_edit', ['id' => $rule->getId(), '_locale' => 'ru']);
+        $crawler = $this->client->request('GET', $url);
 
         $this->assertResponseIsSuccessful();
-        $patternInput = $crawler->filter('input[name="form[pattern]"]');
+        $patternInput = $crawler->filter('input[name$="[pattern]"]');
         $this->assertCount(1, $patternInput);
         $this->assertSame('*.corp.example', $patternInput->attr('value'));
         $this->assertSelectorExists('select[name$="[proxy]"]');
@@ -46,14 +47,16 @@ class RuleEditTest extends WebTestCase
         $this->logInAsAdmin();
         $rule = $this->seedRule('*.corp.example', 1);
 
-        $crawler = $this->client->request('GET', '/rules/' . $rule->getId() . '/edit');
+        $url = $this->generateUrl('app_rule_edit', ['id' => $rule->getId(), '_locale' => 'ru']);
+        $crawler = $this->client->request('GET', $url);
         $form = $crawler->selectButton('Сохранить')->form();
 
-        $form['form[pattern]'] = '*.changed.example';
-        $form['form[priority]'] = '5';
+        $prefix = $form->getName(); // 'pac_rule' — берём из реальной формы, а не угадываем
+        $form[$prefix . '[pattern]'] = '*.changed.example';
+        $form[$prefix . '[priority]'] = '5';
         $this->client->submit($form);
 
-        $this->assertResponseRedirects('/rules');
+        $this->assertResponseRedirects($this->generateUrl('app_rule_index'));
 
         $this->em->clear();
         $reloaded = $this->em->find(PacRule::class, $rule->getId());
@@ -66,9 +69,11 @@ class RuleEditTest extends WebTestCase
         $this->logInAsAdmin();
         $rule = $this->seedRule('*.corp.example', 1);
 
-        $crawler = $this->client->request('GET', '/rules/' . $rule->getId() . '/edit');
+        $url = $this->generateUrl('app_rule_edit', ['id' => $rule->getId(), '_locale' => 'ru']);
+        $crawler = $this->client->request('GET', $url);
         $form = $crawler->selectButton('Сохранить')->form();
-        $form['form[pattern]'] = '';
+        $prefix = $form->getName();
+        $form[$prefix . '[pattern]'] = '';
 
         $this->client->submit($form);
 
@@ -81,10 +86,10 @@ class RuleEditTest extends WebTestCase
         );
 
         // ошибка валидации обязана быть видимой пользователю
-        $this->assertStringContainsString(
-            'This value should not be blank.',
-            $this->client->getResponse()->getContent()
-        );
+        $translator = $this->client->getContainer()->get('translator');
+        $message = $translator->trans('This value should not be blank.', [], 'validators');
+        $this->assertStringContainsString($message, $this->client->getResponse()->getContent());
+
 
         $this->em->clear();
         $reloaded = $this->em->find(PacRule::class, $rule->getId());
@@ -97,7 +102,8 @@ class RuleEditTest extends WebTestCase
         $rule = $this->seedRule('*.doomed.example', 1);
 
         // GET до всего: живая сессия, токен в куках того же клиента
-        $crawler = $this->client->request('GET', '/rules');
+        $indexUrl = $this->generateUrl('app_rule_index', ['_locale' => 'ru']);
+        $crawler = $this->client->request('GET', $indexUrl);
         $this->assertResponseIsSuccessful();
 
         // токен — из формы на странице, не из token_manager напрямую
@@ -105,8 +111,9 @@ class RuleEditTest extends WebTestCase
         $this->assertCount(1, $form, 'Форма удаления с токеном должна быть на странице');
         $token = $form->attr('value');
 
-        $this->client->request('POST', '/rules/' . $rule->getId() . '/delete', ['_token' => $token]);
-        $this->assertResponseRedirects('/rules');
+        $url = $this->generateUrl('app_rule_delete', ['id' => $rule->getId(), '_locale' => 'ru']);
+        $this->client->request('POST', $url, ['_token' => $token]);
+        $this->assertResponseRedirects($indexUrl);
 
         self::ensureKernelShutdown();
         $em = static::getContainer()->get(EntityManagerInterface::class);
@@ -122,9 +129,10 @@ class RuleEditTest extends WebTestCase
         $this->logInAsAdmin();
         $rule = $this->seedRule('*.safe.example', 1);
 
-        $this->client->request('POST', '/rules/' . $rule->getId() . '/delete', ['_token' => 'wrong']);
+        $url = $this->generateUrl('app_rule_delete', ['id' => $rule->getId(), '_locale' => 'ru']);
+        $this->client->request('POST', $url, ['_token' => 'wrong']);
 
-        $this->assertResponseRedirects('/rules');
+        $this->assertResponseRedirects($this->generateUrl('app_rule_index'));
         $this->assertNotNull(
             $this->em->find(PacRule::class, $rule->getId()),
             'Правило не должно удаляться с неверным CSRF-токеном'
@@ -165,5 +173,10 @@ class RuleEditTest extends WebTestCase
         $this->em->flush();
 
         $this->client->loginUser($user);
+    }
+
+    private function generateUrl(string $route, array $params = []): string
+    {
+        return static::getContainer()->get('router')->generate($route, $params);
     }
 }

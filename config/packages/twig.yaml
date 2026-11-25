@@ -3,3 +3,4 @@ twig:
     globals:
         pac_token: '%app.pac_token%'
         app_version: '@App\Service\VersionService'
+        pac_filename: '%env(PAC_FILENAME)%'

@@ -1,0 +1,129 @@
+page:
+  edit:
+    title: 'Редактирование прокси-сервера'
+    subtitle: 'Измените настройки прокси и правила маршрутизации'
+  list:
+    title: 'Список прокси-серверов'
+    empty: 'Прокси-серверы не найдены'
+    popup:
+      onDelete: 'Удалить? Связанные с этим прокси правила будут удалены тоже.'
+  rules:
+    subtitle: 'Правила маршрутизации'
+    edit:
+      title: 'Правка правила: '
+  security:
+    subtitle: 'Вход'
+    email: 'Email'
+    password: 'Пароль'
+    enter: 'Войти'
+    alert: 'Неверный email или пароль.'
+  import_file:
+    title: 'Импорт proxy.pac'
+    subtitle: 'Импорт proxy.pac'
+    action:
+      import: 'Импортировать'
+      back: 'Назад'
+    desc: 'Парсер распознаёт условия <code>dnsDomainIs</code> и <code>shExpMatch</code>,
+        значения <code>PROXY</code>, <code>SOCKS</code>, <code>SOCKS5</code>, <code>HTTPS</code>.
+        Закомментированные блоки <code>/* ... */</code> игнорируются. Прокси и домены
+        добавляются к существующим данным, дубликаты пропускаются.'
+    file: 'Файл proxy.pac'
+  preview:
+    title: 'Содержимое proxy.pac'
+    subtitle: 'Текущий proxy.pac'
+    action:
+      copy: 'Скопировать'
+      copied: 'Скопировано'
+      open_as_file: 'Открыть как файл'
+base:
+  menu:
+    proxies: 'Прокcи'
+    rules: 'Правила'
+    pacFile: 'PAC-файл'
+    import_pac_file: 'Импорт PAC'
+    pac_contents : 'Содержимое proxy.pac'
+    logout: 'Выйти'
+
+action:
+  add: 'Добавить'
+  edit: 'Редактировать'
+  save: 'Сохранить'
+  cancel: 'Отмена'
+  delete: 'Удалить'
+  add_rule: 'Добавить правило'
+  remove_rule: 'Удалить правило'
+  turnOn: 'Включить'
+  turnOff: 'Выключить'
+
+state:
+  edit: 'Редактирование'
+
+dictionary:
+  proxy: 'Прокси'
+  domains: 'Домены'
+  back: 'Назад'
+
+form:
+  proxy:
+    name: 'Имя прокси'
+    host: 'Хост/IP'
+    port: 'Порт'
+    scheme: 'Тип прокси'
+    comment: 'Описание'
+    active: 'Активен'
+  rule:
+    pattern: 'Домен или шаблон'
+    priority: 'Приоритет (число)'
+    hint: 'Шаблоны как в PAC: <code>*.example.com</code> — wildcard, <code>example.com</code> — домен без поддоменов.'
+    button:
+      add: '+ Добавить правило'
+      save: 'Сохранить'
+      back: 'Назад к списку'
+    placeholder:
+      pattern: 'например, *.example.com'
+      test_host: 'Проверка: введите хост, например mail.example.com'
+      select_proxy: '— выберите —'
+    popup:
+      onDelete: 'Удалить правило?'
+    test:
+      found: 'Сработает правило: '
+      notFound: 'Прямое соединение (DIRECT)'
+    when_empty: 'Правил нет — весь трафик пойдёт напрямую.'
+
+flash:
+  saved: 'Настройки прокси успешно сохранены'
+  deleted: 'Прокси-сервер удалён'
+  error: 'Произошла ошибка при сохранении. Проверьте логи.'
+  proxy_added: 'Прокси добавлен.'
+  proxy_saved: 'Прокси и домены сохранены.'
+  proxy_deleted: 'Прокси удалён вместе со связанными правилами.'
+  rule_added: 'Правило добавлено.'
+  rule_updated: 'Правило обновлено.'
+  rule_deleted: 'Правило удалено.'
+  import_file_empty: 'В файле нет прокси — импортировать нечего.'
+  import_stats: 'Импортировано: новых прокси — {proxies}, добавлено правил — {rules}, пропущено дубликатов — {duplicates}.'
+
+table:
+  header:
+    name: 'Имя'
+    host_port: 'Хост:Порт'
+    rules_count: 'Количество правил'
+    actions: 'Действия'
+
+plural:
+  rules: '{count, plural, one {# правило} few {# правила} many {# правил} other {# правил}}'
+  domains: '{count, plural, one {# домен} few {# домена} many {# доменов} other {# доменов}}'
+
+footer:
+    license: 'Лицензия:'
+
+command:
+    pac_generate:
+        mkdir_failed: 'Не удалось создать каталог: {dir}'
+        write_failed: 'Не удалось записать файл: {path}'
+        generated: '{file} сгенерирован: {path} ({size} байт)'
+    create_admin:
+        invalid_email: 'Некорректный email: {email}'
+        short_password: 'Пароль слишком короткий (минимум 6 символов)'
+        password_updated: 'Пароль обновлён: {email}'
+        created: 'Создан администратор: {email}'

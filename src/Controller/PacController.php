@@ -5,8 +5,10 @@ namespace App\Controller;
 use App\Service\PacGenerator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+
 
 class PacController
 {
@@ -22,11 +24,16 @@ class PacController
      * Защита — секретный токен в URL, потому что браузер не шлёт cookie сессии
      * за PAC-файлом, а редирект на логин превратил бы PAC в HTML и сломал прокси.
      */
-    #[Route('/pac/{token}/proxy.pac', name: 'app_pac')]
-    public function pac(Request $request, string $token): Response
+    #[Route('/pac/{token}/{filename}', name: 'app_pac',
+        requirements: ['filename' => '[A-Za-z0-9._-]+\.(?:pac|dat)'])]
+    public function pac(Request $request, string $token, string $filename, ParameterBagInterface $params): Response
     {
+        if (!hash_equals($params->get('app.pac.filename'), $filename)) {
+            throw  new NotFoundHttpException('Unknown PAC filename');
+        }
+
         if (!hash_equals($this->pacToken, $token)) {
-            throw new AccessDeniedHttpException();
+            throw new NotFoundHttpException('Unknown PAC token');
         }
 
         $content = $this->generator->generate();
