@@ -3,11 +3,12 @@
 namespace App\Service;
 
 use App\Entity\PacRule;
+use App\Service\VersionService;
 use Doctrine\ORM\EntityManagerInterface;
 
 class PacGenerator
 {
-    public function __construct(private EntityManagerInterface $em) {}
+    public function __construct(private EntityManagerInterface $em, private VersionService $vs) {}
 
     public function generate(): string
     {
@@ -65,6 +66,7 @@ class PacGenerator
             '}',
         ]);
     }
+
     /**
      * дата последнего изменения списка прокси или правил
      */
@@ -81,5 +83,10 @@ class PacGenerator
         $dates = array_filter([$ruleDate, $proxyDate]);
 
         return $dates === [] ? null : new \DateTimeImmutable(max($dates));
+    }
+
+    public function getVersion() : string 
+    {
+        return $this->vs->getVersion();
     }
 }
