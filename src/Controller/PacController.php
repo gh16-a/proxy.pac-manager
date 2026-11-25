@@ -38,6 +38,11 @@ class PacController
             'ETag' => $etag,
         ]);
 
+        $lastModified = $this->generator->lastModified();
+        if ($lastModified !== null) {
+            $response->headers->set('Last-Modified', $lastModified->format('D, d M Y H:i:s') . ' GMT');
+        }
+
         if ($response->isNotModified($request)) {
             return $response; // 304 с пустым телом — браузер использует локальную копию
         }

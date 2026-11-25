@@ -31,6 +31,18 @@ class ProxyServer
     #[ORM\Column(type: 'string', length: 16, options: ['default' => 'PROXY'])]
     private string $scheme = 'PROXY';
 
+    #[ORM\OneToMany(targetEntity: PacRule::class, mappedBy: 'proxy', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['priority' => 'ASC'])]
+    private Collection $rules;
+
+    #[ORM\Column(type: 'datetime_immutable', options: ['default' => 'CURRENT_TIMESTAMP'])]
+    private \DateTimeImmutable $updatedAt;
+
+    public function __construct()
+    {
+        $this->rules = new ArrayCollection();
+        $this->touchUpdatedAt();
+    }
 
     public function getId(): ?int
     {
@@ -98,15 +110,6 @@ class ProxyServer
         return $this;
     }
 
-    #[ORM\OneToMany(targetEntity: PacRule::class, mappedBy: 'proxy', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['priority' => 'ASC'])]
-    private Collection $rules;
-
-    public function __construct()
-    {
-        $this->rules = new ArrayCollection();
-    }
-
     /** @return Collection<int, PacRule> */
     public function getRules(): Collection
     {
@@ -132,4 +135,15 @@ class ProxyServer
         return $this;
     }
 
+    public function getUpdatedAt(): \DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+
+    #[ORM\PrePersist]
+    #[ORM\PreUpdate]
+    public function touchUpdatedAt(): void
+    {
+        $this->updatedAt = new \DateTimeImmutable();
+    }
 }

@@ -25,11 +25,54 @@ class PacRule
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?ProxyServer $proxy = null;
 
-    public function getId(): ?int { return $this->id; }
-    public function getPattern(): string { return $this->pattern; }
-    public function setPattern(string $pattern): static { $this->pattern = trim($pattern); return $this; }
-    public function getPriority(): int { return $this->priority; }
-    public function setPriority(int $priority): static { $this->priority = $priority; return $this; }
-    public function getProxy(): ?ProxyServer { return $this->proxy; }
-    public function setProxy(?ProxyServer $proxy): static { $this->proxy = $proxy; return $this; }
+    #[ORM\Column(type: 'datetime_immutable', options: ['default' => 'CURRENT_TIMESTAMP'])]
+    private \DateTimeImmutable $updatedAt;
+
+    public function __construct()
+    {
+        $this->touchUpdatedAt();
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+    public function getPattern(): string
+    {
+        return $this->pattern;
+    }
+    public function setPattern(string $pattern): static
+    {
+        $this->pattern = trim($pattern);
+        return $this;
+    }
+    public function getPriority(): int
+    {
+        return $this->priority;
+    }
+    public function setPriority(int $priority): static
+    {
+        $this->priority = $priority;
+        return $this;
+    }
+    public function getProxy(): ?ProxyServer
+    {
+        return $this->proxy;
+    }
+    public function setProxy(?ProxyServer $proxy): static
+    {
+        $this->proxy = $proxy;
+        return $this;
+    }
+    public function getUpdatedAt(): \DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+
+    #[ORM\PrePersist]
+    #[ORM\PreUpdate]
+    public function touchUpdatedAt(): void
+    {
+        $this->updatedAt = new \DateTimeImmutable();
+    }
 }
