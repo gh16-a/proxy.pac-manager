@@ -30,4 +30,5 @@ security:
     access_control:
         - { path: ^/pac/, roles: PUBLIC_ACCESS } 
         - { path: ^/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_USER }

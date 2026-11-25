@@ -10,7 +10,10 @@
 </head>
 <body>
 <nav class="navbar navbar-dark bg-dark fixed-top px-3">
-    <a class="navbar-brand" href="{{ path('app_proxy_index') }}">PAC Manager</a>
+    <a class="navbar-brand" href="{{ path('app_proxy_index') }}">PAC Manager v{{ app_version.getVersion() }}
+        {% if app_version.isProduction() %}
+            <span class="ms-3">Production</span>
+        {% endif %}</a>
     <div class="d-flex gap-3 align-items-center">
         <a class="nav-link text-light" href="{{ path('app_proxy_index') }}">Прокси</a>
         <a class="nav-link text-light" href="{{ path('app_rule_index') }}">Правила</a>

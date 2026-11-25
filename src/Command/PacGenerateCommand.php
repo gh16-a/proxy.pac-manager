@@ -30,11 +30,17 @@ final class PacGenerateCommand extends Command
             // путь теперь необязателен: без него — вывод в stdout
             ->addArgument('path', InputArgument::OPTIONAL, 'Путь для записи файла')
             ->addOption('output', 'o', InputOption::VALUE_REQUIRED, 'Путь к файлу вывода (альтернатива аргументу)')
-            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Только показать в stdout, ничего не записывать');
+            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Только показать в stdout, ничего не записывать')
+            ->addOption('about', null, InputOption::VALUE_NONE, 'Показать версию продукта и выйти');;
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if ($input->getOption('about')) {
+            $output->writeln('PAC Manager v' . $this->generator->getVersion() ?? 'unknown');
+            return Command::SUCCESS;
+        }
+    
         $content = $this->generator->generate();
 
         // dry-run или путь не указан — просто печатаем

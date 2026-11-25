@@ -3,11 +3,12 @@
 namespace App\Service;
 
 use App\Entity\PacRule;
+use App\Service\VersionService;
 use Doctrine\ORM\EntityManagerInterface;
 
 class PacGenerator
 {
-    public function __construct(private EntityManagerInterface $em) {}
+    public function __construct(private EntityManagerInterface $em, private VersionService $vs) {}
 
     public function generate(): string
     {
@@ -64,5 +65,10 @@ class PacGenerator
             '    return "DIRECT";',
             '}',
         ]);
+    }
+
+    public function getVersion() : string 
+    {
+        return $this->vs->getVersion();
     }
 }

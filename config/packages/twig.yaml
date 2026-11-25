@@ -2,3 +2,4 @@ twig:
     file_name_pattern: '*.twig'
     globals:
         pac_token: '%app.pac_token%'
+        app_version: '@App\Service\VersionService'

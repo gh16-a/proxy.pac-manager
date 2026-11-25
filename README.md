@@ -220,3 +220,12 @@ docker compose exec php php bin/console doctrine:migrations:migrate
 # просмотр содержимого таблиц
 docker compose exec php php bin/console dbal:run-sql "SELECT id, name, host, port, scheme FROM proxy_server"
 ```
+
+## Версия
+
+Текущая версия: `v1.0.1`  
+Версия задаётся в переменной окружения `APP_VERSION` и доступна:
+
+- в футере веб-интерфейса;
+- по эндпоинту `/api/health` (JSON);
+- через CLI: `docker compose exec php php bin/console app:pac:generate --version`.
