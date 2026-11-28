@@ -33,7 +33,8 @@ class ProxyEditTest extends WebTestCase
             ['*.corp.example', 1],
         ], type: 'SOCKS5');
 
-        $crawler = $this->client->request('GET', '/proxies/' . $proxy->getId() . '/edit');
+        $url = $this->generateUrl('app_proxy_edit', ['_locale' => 'ru', 'id' => $proxy->getId()]);
+        $crawler = $this->client->request('GET', $url);
 
         $this->assertResponseIsSuccessful();
         $patternInputs = $crawler->filter('input[name$="[pattern]"]');
@@ -52,7 +53,8 @@ class ProxyEditTest extends WebTestCase
             ['existing.example', 1],
         ], type: 'SOCKS5');
 
-        $crawler = $this->client->request('GET', '/proxies/' . $proxy->getId() . '/edit');
+        $url = $this->generateUrl('app_proxy_edit', ['_locale' => 'ru', 'id' => $proxy->getId()]);
+        $crawler = $this->client->request('GET', $url);
         $form = $crawler->selectButton('Сохранить')->form();
 
         // Строку, добавленную JS-кнопкой, DomCrawler в форму не вставит:
@@ -65,7 +67,7 @@ class ProxyEditTest extends WebTestCase
 
         $this->client->request($form->getMethod(), $form->getUri(), $values);
 
-        $this->assertResponseRedirects('/proxies/' . $proxy->getId() . '/edit');
+        $this->assertResponseRedirects($url);
 
         self::ensureKernelShutdown();
         $em = static::getContainer()->get(EntityManagerInterface::class);
@@ -84,7 +86,8 @@ class ProxyEditTest extends WebTestCase
             ['doomed.example', 1],
         ]);
 
-        $crawler = $this->client->request('GET', '/proxies/' . $proxy->getId() . '/edit');
+        $url = $this->generateUrl('app_proxy_edit', ['_locale' => 'ru', 'id' => $proxy->getId()]);
+        $crawler = $this->client->request('GET', $url);
         $form = $crawler->selectButton('Сохранить')->form();
 
         // Как браузер после клика «✕»: строка просто не попадает в POST.
@@ -94,7 +97,7 @@ class ProxyEditTest extends WebTestCase
 
         $this->client->request($form->getMethod(), $form->getUri(), $values);
 
-        $this->assertResponseRedirects('/proxies/' . $proxy->getId() . '/edit');
+        $this->assertResponseRedirects($url);
 
         self::ensureKernelShutdown();
         $em = static::getContainer()->get(EntityManagerInterface::class);
@@ -105,40 +108,34 @@ class ProxyEditTest extends WebTestCase
         );
     }
 
-    public function testSubmittingWithoutCsrfIsRejected(): void
+    public function testSubmittingWithForeignOriginIsRejected(): void
     {
         $this->logInAsAdmin();
-        $proxy = $this->seedProxy('corp', '10.0.2.1', 3128, [
+        $proxy = $this->seedProxy('corp-' . uniqid(), '10.0.2.1', 3128, [
             ['existing.example', 1],
         ]);
 
-        $crawler = $this->client->request('GET', '/proxies/' . $proxy->getId() . '/edit');
-        $form = $crawler->selectButton('Сохранить')->form();
-        $form->disableValidation();
+        $url = $this->generateUrl('app_proxy_edit', ['_locale' => 'ru', 'id' => $proxy->getId()]);
+        $this->client->request('POST', $url, [
+            'proxy_server' => [
+                'name' => 'corp',
+                'host' => '10.0.9.9',
+                'port' => '3128',
+                'scheme' => 'PROXY',
+                '_token' => 'definitely-invalid-token',
+            ],
+        ], [], ['HTTP_ORIGIN' => 'https://evil.example']);
 
-        $values = $form->getPhpValues();
-        $values['proxy_server']['_token'] = 'definitely-invalid-token';
-        $values['proxy_server']['host'] = '10.0.9.9';
-        $form->setValues($values);
-
-        $this->client->submit($form);
-        fwrite(STDERR, sprintf(
-            'CSRF-test: HTTP %d, token fields on page: %d%s',
+        self::assertSame(
+            422,
             $this->client->getResponse()->getStatusCode(),
-            $crawler->filter('input[name$="[_token]"]')->count(),
-            PHP_EOL
-        ));
+            'Запрос с чужим Origin должен быть отклонён (422), а не редиректнуть после сохранения'
+        );
 
-        // главное свойство: данные НЕ сохранились. Код ответа не проверяем —
-        // контроллер может хоть редиректить, хоть перерисовывать форму
         self::ensureKernelShutdown();
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $saved = $em->find(ProxyServer::class, $proxy->getId());
-        $this->assertSame(
-            '10.0.2.1',
-            $saved->getHost(),
-            'Форма с неверным CSRF-токеном не должна сохраняться'
-        );
+        self::assertSame('10.0.2.1', $saved->getHost(), 'Сабмит с чужим Origin не должен сохраняться');
     }
 
     // --- помощники ---
@@ -178,5 +175,9 @@ class ProxyEditTest extends WebTestCase
         $this->em->flush();
 
         $this->client->loginUser($user);
+    }
+    private function generateUrl(string $route, array $params = []): string
+    {
+        return static::getContainer()->get('router')->generate($route, $params);
     }
 }

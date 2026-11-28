@@ -10,21 +10,28 @@
         "doctrine/doctrine-bundle": "^2.13",
         "doctrine/doctrine-migrations-bundle": "^3.3",
         "doctrine/orm": "^3.2",
-        "symfony/asset": "^7.1",
-        "symfony/console": "^7.1",
-        "symfony/dotenv": "^7.1",
+        "symfony/asset": "^7.4",
+        "symfony/console": "^7.4",
+        "symfony/dotenv": "^7.4",
         "symfony/flex": "^2.4",
-        "symfony/form": "^7.1",
-        "symfony/framework-bundle": "^7.1",
+        "symfony/form": "^7.4",
+        "symfony/framework-bundle": "^7.4",
         "symfony/maker-bundle": "^1.60",
-        "symfony/password-hasher": "^7.1",
-        "symfony/runtime": "^7.1",
-        "symfony/security-bundle": "^7.1",
-        "symfony/validator": "^7.1",
-        "symfony/twig-bundle": "^7.1",
-        "symfony/yaml": "^7.1"
+        "symfony/password-hasher": "^7.4",
+        "symfony/runtime": "^7.4",
+        "symfony/security-bundle": "^7.4",
+        "symfony/translation": "7.4.*",
+        "symfony/twig-bundle": "^7.4",
+        "symfony/validator": "^7.4",
+        "symfony/yaml": "^7.4"
     },
-    "require-dev": {},
+    "require-dev": {
+        "phpunit/phpunit": "^12.5",
+        "symfony/browser-kit": "7.4.*",
+        "symfony/css-selector": "7.4.*",
+        "symfony/dom-crawler": "7.4.*",
+        "symfony/phpunit-bridge": "^8.1"
+    },
     "autoload": {
         "psr-4": {
             "App\\": "src/"
@@ -57,7 +64,8 @@
     "extra": {
         "symfony": {
             "allow-contrib": false,
-            "require": "7.1.*"
+            "require": "7.4.*",
+            "docker": false
         }
     }
 }

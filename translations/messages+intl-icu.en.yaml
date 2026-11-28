@@ -1,0 +1,130 @@
+page:
+  edit:
+    title: 'Edit Proxy Server'
+    subtitle: 'Change proxy settings and routing rules'
+  list:
+    title: 'Proxy Servers'
+    empty: 'No proxy servers found'
+    popup:
+      onDelete: 'Delete? The rules associated with this proxy will be removed too.'
+  rules:
+    subtitle: 'Routing Rules'
+    edit:
+      title: 'Edit Rule: '
+  security:
+    subtitle: 'Sign In'
+    email: 'Email'
+    password: 'Password'
+    enter: 'Sign In'
+    alert: 'Invalid email or password.'
+  import_file:
+    title: 'Import proxy.pac'
+    subtitle: 'Import proxy.pac'
+    action:
+      import: 'Import'
+      back: 'Back'
+      select: 'Select file'
+    desc: 'The parser recognizes <code>dnsDomainIs</code> and <code>shExpMatch</code> conditions,
+        and the <code>PROXY</code>, <code>SOCKS</code>, <code>SOCKS5</code>, <code>HTTPS</code> values.
+        Commented-out <code>/* ... */</code> blocks are ignored. Proxies and domains are added
+        to the existing data, duplicates are skipped.'
+    file: 'File proxy.pac'
+  preview:
+    title: 'proxy.pac contents'
+    subtitle: 'Current proxy.pac'
+    action:
+      copy: 'Copy'
+      copied: 'Copied'
+      open_as_file: 'Open as File'
+
+base:
+  menu:
+    proxies: 'Proxies'
+    rules: 'Rules'
+    pacFile: 'PAC File'
+    import_pac_file: 'Import PAC'
+    pac_contents: 'proxy.pac contents'
+    logout: 'Sign Out'
+
+action:
+  add: 'Add'
+  edit: 'Edit'
+  save: 'Save'
+  cancel: 'Cancel'
+  delete: 'Delete'
+  add_rule: 'Add Rule'
+  remove_rule: 'Remove Rule'
+  turnOn: 'Enable'
+  turnOff: 'Disable'
+
+state:
+  edit: 'Editing'
+
+dictionary:
+  proxy: 'Proxy'
+  domains: 'Domains'
+  back: 'Back'
+
+form:
+  proxy:
+    name: 'Proxy Name'
+    host: 'Host/IP'
+    port: 'Port'
+    scheme: 'Proxy Type'
+    comment: 'Description'
+    active: 'Active'
+  rule:
+    pattern: 'Domain or Pattern'
+    priority: 'Priority (number)'
+    hint: 'PAC-style patterns: <code>*.example.com</code> — wildcard, <code>example.com</code> — domain without subdomains.'
+    button:
+      add: '+ Add Rule'
+      save: 'Save'
+      back: 'Back to List'
+    placeholder:
+      pattern: 'e.g. *.example.com'
+      test_host: 'Test: enter a host, e.g. mail.example.com'
+      select_proxy: '— choose —'
+    popup:
+      onDelete: 'Delete this rule?'
+    test:
+      found: 'Matching rule: '
+      notFound: 'Direct connection (DIRECT)'
+    when_empty: 'No rules — all traffic goes direct.'
+
+flash:
+  saved: 'Proxy settings saved successfully'
+  deleted: 'Proxy server deleted'
+  error: 'An error occurred while saving. Check the logs.'
+  proxy_added: 'Proxy added.'
+  proxy_saved: 'Proxy and domains saved.'
+  proxy_deleted: 'Proxy deleted along with associated rules.'
+  rule_added: 'Rule added.'
+  rule_updated: 'Rule updated.'
+  rule_deleted: 'Rule deleted.'
+  import_file_empty: 'No proxies found in the file — nothing to import.'
+  import_stats: 'Imported: new proxies — {proxies}, rules added — {rules}, duplicates skipped — {duplicates}.'
+table:
+  header:
+    name: 'Name'
+    host_port: 'Host:Port'
+    rules_count: 'Rules Count'
+    actions: 'Actions'
+
+plural:
+  rules: '{count, plural, one {# rule} few {# rules} many {# rules} other {# rules}}'
+  domains: '{count, plural, one {# domain} few {# domains} many {# domains} other {# domains}}'
+
+footer:
+    license: 'License:'
+
+command:
+    pac_generate:
+        mkdir_failed: 'Could not create directory: {dir}'
+        write_failed: 'Could not write file: {path}'
+        generated: '{file} generated: {path} ({size} bytes)'
+    create_admin:
+        invalid_email: 'Invalid email: {email}'
+        short_password: 'Password is too short (minimum 6 characters)'
+        password_updated: 'Password updated: {email}'
+        created: 'Admin created: {email}'

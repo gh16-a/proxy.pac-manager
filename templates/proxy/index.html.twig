@@ -1,23 +1,24 @@
 {% extends 'base.html.twig' %}
 
 {% block body %}
-<h1 class="h3 mb-3">Прокси-серверы</h1>
+<h1 class="h3 mb-3">{{ 'page.list.title'| trans }}</h1>
 
 {{ form_start(form) }}
     <div class="row g-2 align-items-end">
-        <div class="col-md-2">{{ form_row(form.name) }}</div>
+        <div class="col-md-2">{{ form_row(form.name ) }}</div>
         <div class="col-md-3">{{ form_row(form.host) }}</div>
         <div class="col-md-1">{{ form_row(form.port) }}</div>
         <div class="col-md-3">{{ form_row(form.comment) }}</div>
         <div class="col-md-1">
             <div class="form-check mb-2">{{ form_row(form.active) }}</div>
         </div>
-        <div class="col-md-2"><button class="btn btn-primary">Добавить</button></div>
+        <div class="col-md-2"><button class="btn btn-primary">{{ 'action.add'| trans }}</button></div>
+        <div class="col-md-3">{{ form_row(form.scheme) }}</div>
     </div>
 {{ form_end(form) }}
 
 <table class="table table-striped mt-3" id="proxy-table">
-    <thead><tr><th>Название</th><th>Хост:порт</th><th>Комментарий</th><th>Активен</th><th></th></tr></thead>
+    <thead><tr><th>{{ form_label(form.name ) }}</th><th>{{ form_label(form.host ) }}:{{ form_label(form.port ) }}</th><th>{{ form_label(form.comment ) }}</th><th>{{ form_label(form.active ) }}</th><th></th></tr></thead>
     <tbody>
     {% for proxy in proxies %}
         <tr>
@@ -28,20 +29,20 @@
                 <form method="post" action="{{ path('app_proxy_toggle', {id: proxy.id}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('toggle_proxy_' ~ proxy.id) }}">
                     <button class="btn btn-sm btn-{{ proxy.active ? 'warning' : 'success' }}">
-                        {{ proxy.active ? 'Выключить' : 'Включить' }}
+                        {{ proxy.active ? ( 'action.turnOff' |trans ) : ( 'action.turnOn' |trans ) }}
                     </button>
                 </form>
             </td>
             <td class="text-end">
-                <a href="{{ path('app_proxy_edit', {id: proxy.id}) }}" class="btn btn-sm btn-outline-primary">Редактировать</a>
+                <a href="{{ path('app_proxy_edit', {id: proxy.id}) }}" class="btn btn-sm btn-outline-primary">{{ 'action.edit' |trans }}</a>
                 <form method="post" action="{{ path('app_proxy_delete', {id: proxy.id}) }}" class="delete-form d-inline">
                     <input type="hidden" name="_token" value="{{ csrf_token('delete_proxy_' ~ proxy.id) }}">
-                    <button class="btn btn-sm btn-outline-danger">Удалить</button>
+                    <button class="btn btn-sm btn-outline-danger">{{ 'action.delete' |trans }}</button>
                 </form>
             </td>
         </tr>
     {% else %}
-        <tr><td colspan="5" class="text-muted">Пока пусто.</td></tr>
+        <tr><td colspan="5" class="text-muted">{{ 'page.list.empty'| trans }}</td></tr>
     {% endfor %}
     </tbody>
 </table>
@@ -51,7 +52,7 @@
 <script>
 $(function () {
     $('.delete-form').on('submit', function (e) {
-        if (!confirm('Удалить? Связанные с этим прокси правила будут удалены тоже.')) {
+        if (!confirm('{{ 'page.list.popup.onDelete'| trans }}')) {
             e.preventDefault();
         }
     });

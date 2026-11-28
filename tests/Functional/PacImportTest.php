@@ -56,7 +56,7 @@ class PacImportTest extends WebTestCase
 PAC
         );
 
-        $crawler = $this->client->request('GET', '/pac/import');
+        $crawler = $this->client->request('GET', $this->generateUrl('app_pac_import', ['_locale' => 'ru']));
         $form = $crawler->selectButton('Импортировать')->form();
         $form['pac_import[file]'] = new UploadedFile($tmp, 'proxy.pac', 'text/plain');
 
@@ -110,5 +110,9 @@ PAC
         $this->em->flush();
 
         $this->client->loginUser($user);
+    }
+    private function generateUrl(string $route, array $params = []): string
+    {
+        return static::getContainer()->get('router')->generate($route, $params);
     }
 }

@@ -13,3 +13,4 @@ services:
             $version: '%env(string:APP_VERSION)%'
 parameters:
     app.pac_token: '%env(PAC_TOKEN)%'
+    app.pac.filename: '%env(string:PAC_FILENAME)%'

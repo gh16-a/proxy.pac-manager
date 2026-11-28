@@ -28,13 +28,13 @@ class PacControllerTest extends WebTestCase
 
     private function pacUrl(): string
     {
-        return '/pac/' . static::getContainer()->getParameter('app.pac_token') . '/proxy.pac';
+        return '/en/pac/' . static::getContainer()->getParameter('app.pac_token') . '/' . static::getContainer()->getParameter('app.pac.filename');
     }
 
     public function testPacRequiresToken(): void
     {
-        $this->client->request('GET', '/pac/wrong-token/proxy.pac');
-        $this->assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/en/pac/wrong-token/proxy.pac');
+        $this->assertResponseStatusCodeSame(404);
     }
 
     public function testPacContentHeadersAndBody(): void
@@ -53,6 +53,20 @@ class PacControllerTest extends WebTestCase
         $this->assertStringContainsString('PROXY 10.0.1.1:3128', $content);
     }
 
+    public function testPacWithWrongFilenameIs404(): void
+    {
+        $badfilenameUrl = dirname($this->pacUrl()) . '/!!this_is_wrong_file.name!!';
+        $this->client->request('GET', $badfilenameUrl);
+        $this->assertResponseStatusCodeSame(404);
+    }
+
+    public function testPacWithCustomFilename(): void
+    {
+        $_ENV['PAC_FILENAME'] = 'wpad.dat';
+        static::bootKernel(); // или через отдельный env-файл для теста
+        $this->testPacContentHeadersAndBody();
+    }
+
     public function testPacPreviewPageMatchesEndpoint(): void
     {
         $this->logInAsAdmin();
@@ -61,7 +75,7 @@ class PacControllerTest extends WebTestCase
         $this->client->request('GET', $this->pacUrl());
         $endpointContent = $this->client->getResponse()->getContent();
 
-        $crawler = $this->client->request('GET', '/pac-preview');
+        $crawler = $this->client->request('GET', $this->generateUrl('app_pac_preview', ['_locale' => 'ru']));
         $previewContent = $crawler->filter('#pac-content')->text();
 
         $normalize = fn(string $s): string => trim((string) preg_replace('/\s+/', ' ', $s));
@@ -112,4 +126,10 @@ class PacControllerTest extends WebTestCase
         $client->loginUser($user);
         return $client;
     }
+
+    private function generateUrl(string $route, array $params = []): string
+    {
+        return static::getContainer()->get('router')->generate($route, $params);
+    }
+
 }

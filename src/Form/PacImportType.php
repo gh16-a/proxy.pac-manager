@@ -12,10 +12,10 @@ class PacImportType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder->add('file', FileType::class, [
-            'label' => 'Файл proxy.pac',
+            'label' => 'page.import_file.file',
             'constraints' => [
                 new Assert\File(maxSize: '512k'),
-                new Assert\NotBlank(message: 'Выберите файл для импорта'),
+                new Assert\NotBlank(message: 'page.import_file.select_file'),
             ],
         ]);
     }

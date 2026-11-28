@@ -160,7 +160,7 @@ class PacGeneratorTest extends TestCase
     }
     private function createVersionService()
     {
-        $version = $this->createMock(\App\Service\VersionService::class);
+        $version = $this->createStub(\App\Service\VersionService::class);
         $version->method('getVersion')->willReturn('1.0.0-test');
         return $version;
     }

@@ -1,10 +1,10 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ proxy.name }} — редактирование{% endblock %}
+{% block title %}{{ proxy.name }} — {{ 'page.edit.title'|trans }} {% endblock %}
 
 {% block body %}
 <div class="container mt-4">
-    <h1>Прокси: {{ proxy.name }}</h1>
+    <h1>{{ 'dictionary.proxy'|trans }}: {{ proxy.name }}</h1>
 
     {{ form_start(form) }}
         {{ form_row(form.scheme) }}
@@ -13,9 +13,9 @@
         {{ form_row(form.port) }}
         {{ form_row(form.comment) }}
 
-        <h5 class="mt-3">Домены</h5>
+        <h5 class="mt-3">{{ 'dictionary.domains'|trans }}</h5>
         <div class="mb-2 small text-muted">
-            Шаблоны как в PAC: <code>*.example.com</code> — wildcard, <code>example.com</code> — домен без поддоменов.
+            {{ 'form.rule.hint'|trans|raw }}
         </div>
 
         <div id="rules-list"
@@ -29,18 +29,18 @@
             {% endfor %}
         </div>
 
-        <button type="button" id="add-rule" class="btn btn-outline-primary mb-3">+ Добавить домен</button>
+        <button type="button" id="add-rule" class="btn btn-outline-primary mb-3">{{ 'form.rule.button.add'|trans }}</button>
 
         {# Важно: рендерим токен явно ДО form_end #}
         {{ form_rest(form) }}
 
         <div class="d-flex gap-2 mt-4 pt-3 border-top">
-            <button type="submit" class="btn btn-primary">Сохранить</button>
+            <button type="submit" class="btn btn-primary">{{ 'form.rule.button.save'|trans }}</button>
         </div>
     {{ form_end(form) }}
 
     <div class="d-flex gap-2 mt-2">
-        <a href="{{ path('app_proxy_index') }}" class="btn btn-outline-secondary">Назад к списку</a>
+        <a href="{{ path('app_proxy_index') }}" class="btn btn-outline-secondary">{{ 'form.rule.button.back'|trans }}</a>
     </div>
 
 </div>
