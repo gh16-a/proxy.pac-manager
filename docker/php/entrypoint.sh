@@ -1,34 +1,51 @@
 #!/bin/sh
-set -e
+set -eu
 
-# # Парсим DATABASE_URL из окружения контейнера.
-# # Если переменной нет — берём запасные значения (должны совпадать с .env).
-# DB_HOST=$(php -r 'echo parse_url(getenv("DATABASE_URL") ?: "postgresql://pac:changeme@postgres:5432/pac", PHP_URL_HOST) ?: "postgres";')
-# DB_PORT=$(php -r 'echo parse_url(getenv("DATABASE_URL") ?: "postgresql://pac:changeme@postgres:5432/pac", PHP_URL_PORT) ?: 5432;')
-# DB_USER=$(php -r 'echo parse_url(getenv("DATABASE_URL") ?: "postgresql://pac:changeme@postgres:5432/pac", PHP_URL_USER) ?: "pac";')
-# DB_NAME=$(php -r 'echo parse_url(getenv("DATABASE_URL") ?: "postgresql://pac:changeme@postgres:5432/pac", PHP_URL_PATH) ? ltrim(parse_url(getenv("DATABASE_URL") ?: "postgresql://pac:changeme@postgres:5432/pac", PHP_URL_PATH), "/") : "pac";')
-# DB_PASS=$(php -r 'echo parse_url(getenv("DATABASE_URL") ?: "postgresql://pac:changeme@postgres:5432/pac", PHP_URL_PASS) ?: "";')
+# --- ожидание базы данных (Postgres в соседнем контейнере) ---
+# порт/хост можно переопределить через env: DATABASE_URL уже есть в Symfony
+wait_for_db() {
+    echo "Waiting for database..."
+    i=0
+    until php -r '
+        $u = parse_url(getenv("DATABASE_URL") ?: "");
+        $host = $u["host"] ?? "db";
+        $port = $u["port"] ?? 5432;
+        exit((bool) @fsockopen($host, (int)$port, $e, $s, 2) ? 0 : 1);
+    ' 2>/dev/null; do
+        i=$((i+1))
+        if [ "$i" -ge 30 ]; then
+            echo "Database is not reachable after 30 attempts, giving up." >&2
+            exit 1
+        fi
+        sleep 1
+    done
+    echo "Database is up."
+}
 
-# echo "Ждём базу: ${DB_USER}@${DB_HOST}:${DB_PORT}/${DB_NAME}"
+# --- миграции: только в dev или по явному флагу ---
+run_migrations() {
+    if [ "${RUN_MIGRATIONS:-}" = "1" ] || [ "${APP_ENV:-}" = "dev" ]; then
+        echo "Running migrations..."
+        php bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing
+    fi
+}
 
-# i=0
-# until PGPASSWORD="$DB_PASS" pg_isready -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" >/dev/null 2>&1; do
-#     i=$((i+1))
-#     if [ "$i" -ge 60 ]; then
-#         echo "База не отвечает за 60 попыток — выходим с ошибкой." >&2
-#         exit 1
-#     fi
-#     sleep 2
-# done
+# --- прогрев кэша и права (актуально для dev, где volume затирает владельца) ---
+warm_cache() {
+    php bin/console cache:warmup --env="${APP_ENV:-dev}" 2>/dev/null || true
+}
 
-# echo "Накатываем схему..."
-# php bin/console doctrine:database:create --if-not-exists || true
-# php bin/console doctrine:migrations:migrate --no-interaction --allow-all-migrations || \
-#     php bin/console doctrine:schema:update --force || true
+case "${1:-}" in
+    web|fpm) ;;            # основной сценарий
+    *)                     # любая другая команда (sh, composer, phpunit) — без подготовки
+        exec "$@"
+        ;;
+esac
 
-# if [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ]; then
-#     php bin/console app:create-admin "$ADMIN_EMAIL" "$ADMIN_PASSWORD" || true
-# fi
+wait_for_db
+run_migrations
+warm_cache
 
-echo "Запускаем php-fpm"
-exec php-fpm -F
+# exec — обязательно: процесс PHP-FPM/Apache становится PID 1 и
+# корректно принимает SIGTERM от docker compose stop
+exec "$@"

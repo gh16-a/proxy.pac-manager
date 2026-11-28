@@ -12,6 +12,7 @@ RUN composer install --no-dev --no-scripts --no-interaction --no-autoloader --pr
 
 COPY . .
 RUN composer dump-autoload --optimize --no-dev \
+    && mkdir -p var \
     && chown -R www-data:www-data var public
 
 COPY docker/php/entrypoint.sh /entrypoint.sh
