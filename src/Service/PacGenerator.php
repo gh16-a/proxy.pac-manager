@@ -5,43 +5,42 @@ namespace App\Service;
 use App\Entity\PacRule;
 use App\Service\VersionService;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class PacGenerator
 {
-    public function __construct(private EntityManagerInterface $em, private VersionService $vs) {}
+    public function __construct(private EntityManagerInterface $em, private VersionService $vs, private TranslatorInterface $translator) {}
 
     public function generate(): string
     {
         $rules = $this->em->getRepository(PacRule::class)
             ->findBy([], ['priority' => 'ASC', 'id' => 'ASC']);
 
-        $body = [];
-        foreach ($rules as $rule) {
+        // группировка по одинаковым шаблонам, но разным прокси серверам
+        $patterns = [];
+        while ($rule = array_shift($rules)) {
             $proxy = $rule->getProxy();
             if (!$proxy || !$proxy->isActive()) {
                 continue;
             }
+            $patterns[$rule->getPattern()][] = $proxy->getProxyString();
+        }
 
+        $body = [];
+        foreach ($patterns as $pattern => $proxyStrings) {
             $body[] = sprintf(
-                '        if (matchDomain(host, %s)) { return %s; }',
-                json_encode($rule->getPattern(), JSON_UNESCAPED_SLASHES),
-                json_encode($proxy->getProxyString(), JSON_UNESCAPED_SLASHES)
+                '    if (%s) { return %s; }',
+                $this->makeConditionTemplate($pattern),
+                // цепочка прокси
+                json_encode(join('; ', $proxyStrings), JSON_UNESCAPED_SLASHES)
             );
         }
+        unset($patterns);
 
         $lastModified = ($this->lastModified()?->setTimezone(new \DateTimeZone('UTC')))->format(DATE_ATOM) ?? '-';
 
         return implode("\n", [
-            '// proxy.pac — изменено PAC Manager ' . $lastModified,
-            'function matchDomain(host, domain) {',
-            '    if (!domain) return false;',
-            '    if (domain.indexOf("*") !== -1) {',
-            '        var re = new RegExp("^" + domain.replace(/[.+?^${}()|[\\]\\\\]/g, "\\\\$&").replace(/\\*/g, "[^.]*") + "$", "i");',
-            '        return re.test(host);',
-            '    }',
-            '    return host === domain || host.slice(-domain.length - 1) === "." + domain;',
-            '}',
-            '',
+            '// proxy.pac — '.$this->translator->trans('pac_file.changed_by') ." $lastModified",
             'function FindProxyForURL(url, host) {',
             '    host = (host || "").toLowerCase();',
             '    if (isPlainHostName(host) ||',
@@ -85,8 +84,25 @@ class PacGenerator
         return $dates === [] ? null : new \DateTimeImmutable(max($dates));
     }
 
-    public function getVersion() : string 
+    public function getVersion(): string
     {
         return $this->vs->getVersion();
+    }
+
+    /**
+     * генерация шаблона строки условия
+     */
+    private function makeConditionTemplate(string $pattern): string
+    {
+        return sprintf(
+            match (1) {
+                // содержит символы "*?" для поиска 
+                preg_match('/[*?]/', $pattern) => 'shExpMatch(host, %s)',
+                // начинается с домена - проверяется точное соответствие 
+                preg_match('/^[\w-]/', $pattern) => 'host == %s',
+                default => 'dnsDomainIs(host, %s)'
+            },
+            json_encode($pattern, JSON_UNESCAPED_SLASHES)
+        );
     }
 }

@@ -117,6 +117,9 @@ plural:
 footer:
     license: 'Лицензия:'
 
+pac_file:
+  changed_by: 'изменено PAC Manager'
+
 command:
     pac_generate:
         mkdir_failed: 'Не удалось создать каталог: {dir}'
