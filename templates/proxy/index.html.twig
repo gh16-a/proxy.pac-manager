@@ -17,6 +17,13 @@
     </div>
 {{ form_end(form) }}
 
+<div class="col-md-2">
+    <button type="button" class="btn btn-outline-primary"
+            data-bs-toggle="modal" data-bs-target="#pacCheckModal">
+        {% trans %}pac.check.button{% endtrans %}
+    </button>
+</div>
+
 <table class="table table-striped mt-3" id="proxy-table">
     <thead><tr><th>{{ form_label(form.name ) }}</th><th>{{ form_label(form.host ) }}:{{ form_label(form.port ) }}</th><th>{{ form_label(form.comment ) }}</th><th>{{ form_label(form.active ) }}</th><th></th></tr></thead>
     <tbody>
@@ -46,6 +53,9 @@
     {% endfor %}
     </tbody>
 </table>
+
+{{ include('pac/_check_modal.html.twig') }}
+
 {% endblock %}
 
 {% block js %}

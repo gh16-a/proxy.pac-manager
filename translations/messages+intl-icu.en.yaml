@@ -128,3 +128,12 @@ command:
         short_password: 'Password is too short (minimum 6 characters)'
         password_updated: 'Password updated: {email}'
         created: 'Admin created: {email}'
+
+pac:
+  check:
+    title: 'PAC Rules Check'
+    button: 'Check'
+    msg:
+      invalid_host: 'Invalid host. Please enter a domain (example.com) or an IPv4 address (192.168.1.1).'
+      pac_unavailable: 'PAC file is unavailable. Please ensure the file has been generated and is accessible at the URL.'
+      no_function: 'The file does not appear to be a valid PAC: the FindProxyForURL function was not found.'
