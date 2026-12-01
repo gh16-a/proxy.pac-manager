@@ -9,11 +9,11 @@
         <div class="col-md-3">{{ form_row(form.host) }}</div>
         <div class="col-md-1">{{ form_row(form.port) }}</div>
         <div class="col-md-3">{{ form_row(form.comment) }}</div>
-        <div class="col-md-1">
-            <div class="form-check mb-2">{{ form_row(form.active) }}</div>
-        </div>
-        <div class="col-md-2"><button class="btn btn-primary">{{ 'action.add'| trans }}</button></div>
-        <div class="col-md-3">{{ form_row(form.scheme) }}</div>
+        <div class="col-md-1">{{ form_row(form.active) }}</div>
+        <div class="col-md-1">{{ form_row(form.scheme) }}</div>
+    </div>
+    <div class="row">
+        <div class="col-md-1"><button class="btn btn-primary">{{ 'action.add'| trans }}</button></div>
     </div>
 {{ form_end(form) }}
 
