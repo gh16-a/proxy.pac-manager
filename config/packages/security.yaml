@@ -32,5 +32,5 @@ security:
         - { path: ^/(_(profiler|wdt)|assets)/, roles: PUBLIC_ACCESS }
         - { path: ^/(ru|en)/pac/, roles: PUBLIC_ACCESS } 
         - { path: ^/(ru|en)/login$, roles: PUBLIC_ACCESS }
-        - { path: ^/(ru|en)/api/, roles: PUBLIC_ACCESS }
+        - { path: ^/(ru|en)/api/, roles: ROLE_USER }
         - { path: ^/, roles: ROLE_USER }

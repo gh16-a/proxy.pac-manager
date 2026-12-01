@@ -130,3 +130,11 @@ command:
         short_password: 'Пароль слишком короткий (минимум 6 символов)'
         password_updated: 'Пароль обновлён: {email}'
         created: 'Создан администратор: {email}'
+pac:
+  check:
+    title: 'Проверка правил PAC'
+    button: 'Проверить'
+    msg:
+      invalid_host: 'Некорректный хост. Введите домен (example.com) или IP-адрес (192.168.1.1).'
+      pac_unavailable: 'PAC-файл недоступен. Проверьте, что файл сгенерирован и доступен по URL.'
+      no_function: 'Файл не выглядит как PAC: не найдена функция FindProxyForURL.'
