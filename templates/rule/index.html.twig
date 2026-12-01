@@ -49,7 +49,10 @@ function matchDomain(host, domain) {
         var re = new RegExp('^' + domain.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^.]*') + '$', 'i');
         return re.test(host);
     }
-    return host === domain || host.slice(-domain.length - 1) === '.' + domain;
+
+    return host === domain.replace(/^\./,'') || 
+            // поддомен
+            (domain[0]=='.' && host.slice(-domain.length) === domain);
 }
 
 $(function () {
