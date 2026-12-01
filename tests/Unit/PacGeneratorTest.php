@@ -7,13 +7,23 @@ use App\Entity\ProxyServer;
 use App\Service\PacGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use PHPUnit\Framework\TestCase;
+use Symfony\Contracts\Translation\TranslatorInterface;
+use Symfony\Contracts\Translation\TranslatorTrait;
 
 class PacGeneratorTest extends TestCase
 {
+    private string $defaultLocale;
+
+    protected function setUp(): void
+    {
+        $this->defaultLocale=\Locale::getDefault();
+    }
+
     public function testEmptyConfigGeneratesDirect(): void
     {
-        $content = (new PacGenerator($this->createEm([], []), $this->createVersionService()))->generate();
+        $content = (new PacGenerator($this->createEm([], []), $this->createVersionService(), $this->getTranslator()))->generate();
 
         $this->assertStringContainsString('FindProxyForURL', $content);
         $this->assertStringContainsString('return "DIRECT";', $content);
@@ -24,7 +34,7 @@ class PacGeneratorTest extends TestCase
     {
         // прокси без правил: ни одного PROXY в выводе, фолбэк — DIRECT
         $proxy = $this->makeProxy('main', '10.0.0.5', 3128);
-        $content = (new PacGenerator($this->createEm([$proxy], []), $this->createVersionService()))->generate();
+        $content = (new PacGenerator($this->createEm([$proxy], []), $this->createVersionService(), $this->getTranslator()))->generate();
 
         $this->assertStringNotContainsString('PROXY ', $content);
         $this->assertStringContainsString('return "DIRECT";', $content);
@@ -35,9 +45,9 @@ class PacGeneratorTest extends TestCase
         $proxy = $this->makeProxy('main', '10.0.0.5', 3128);
         $rule = $this->makeRule('*.example.com', 10, $proxy);
 
-        $content = (new PacGenerator($this->createEm([$proxy], [$rule]), $this->createVersionService()))->generate();
+        $content = (new PacGenerator($this->createEm([$proxy], [$rule]), $this->createVersionService(), $this->getTranslator()))->generate();
 
-        $this->assertStringContainsString('matchDomain(host, "*.example.com")', $content);
+        $this->assertStringContainsString('shExpMatch(host, "*.example.com")', $content);
         $this->assertStringContainsString('PROXY 10.0.0.5:3128', $content);
     }
 
@@ -46,29 +56,16 @@ class PacGeneratorTest extends TestCase
         $proxy = $this->makeProxy('main', '10.0.0.5', 3128);
         $rule = $this->makeRule('example.org', 5, $proxy);
 
-        $content = (new PacGenerator($this->createEm([$proxy], [$rule]), $this->createVersionService()))->generate();
+        $content = (new PacGenerator($this->createEm([$proxy], [$rule]), $this->createVersionService(), $this->getTranslator()))->generate();
 
-        $this->assertStringContainsString('matchDomain(host, "example.org")', $content);
+        $this->assertStringContainsString('host == "example.org"', $content);
         $this->assertStringContainsString('PROXY 10.0.0.5:3128', $content);
-    }
-
-    public function testHelperFunctionPresentOnce(): void
-    {
-        // хелпер matchDomain объявляется ровно один раз, до FindProxyForURL
-        $proxy = $this->makeProxy('main', '10.0.0.5', 3128);
-        $content = (new PacGenerator($this->createEm([$proxy], []), $this->createVersionService()))->generate();
-
-        $this->assertSame(1, substr_count($content, 'function matchDomain('));
-        $this->assertLessThan(
-            strpos($content, 'function FindProxyForURL'),
-            strpos($content, 'function matchDomain(')
-        );
     }
 
     public function testBypassForLocalHostsAlwaysDirect(): void
     {
         $proxy = $this->makeProxy('main', '10.0.0.5', 3128);
-        $content = (new PacGenerator($this->createEm([$proxy], []), $this->createVersionService()))->generate();
+        $content = (new PacGenerator($this->createEm([$proxy], []), $this->createVersionService(), $this->getTranslator()))->generate();
 
         $this->assertStringContainsString('isPlainHostName(host)', $content);
         $this->assertStringContainsString('shExpMatch(host, "localhost")', $content);
@@ -85,7 +82,8 @@ class PacGeneratorTest extends TestCase
         // мок учитывает orderBy — как реальный репозиторий из базы
         $content = (new PacGenerator(
             $this->createEm([$proxy], [$second, $first], sortByPriority: true),
-            $this->createVersionService()
+            $this->createVersionService(),
+            $this->getTranslator()
         ))->generate();
 
         $posHigh = strpos($content, 'high.example.com');
@@ -106,7 +104,7 @@ class PacGeneratorTest extends TestCase
         $inactive = $this->makeProxy('dead', '10.0.0.9', 3128, false);
         $rule = $this->makeRule('only-via-dead.com', 1, $inactive);
 
-        $content = (new PacGenerator($this->createEm([$active], [$rule]), $this->createVersionService()))->generate();
+        $content = (new PacGenerator($this->createEm([$active], [$rule]), $this->createVersionService(), $this->getTranslator()))->generate();
 
         $this->assertStringNotContainsString('only-via-dead.com', $content);
         $this->assertStringNotContainsString('10.0.0.9', $content);
@@ -163,5 +161,12 @@ class PacGeneratorTest extends TestCase
         $version = $this->createStub(\App\Service\VersionService::class);
         $version->method('getVersion')->willReturn('1.0.0-test');
         return $version;
+    }
+
+    private function getTranslator(): TranslatorInterface
+    {
+        return new class implements TranslatorInterface {
+            use TranslatorTrait;
+        };
     }
 }

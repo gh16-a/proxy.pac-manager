@@ -118,6 +118,9 @@ plural:
 footer:
     license: 'License:'
 
+pac_file:
+  changed_by: 'modified PAC Manager'
+
 command:
     pac_generate:
         mkdir_failed: 'Could not create directory: {dir}'
