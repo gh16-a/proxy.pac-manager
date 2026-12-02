@@ -32,9 +32,10 @@ class CreateAdminCommand extends Command
     protected function configure(): void
     {
         $this
-            ->addArgument('email', InputArgument::REQUIRED, 'Email администратора')
-            ->addArgument('password', InputArgument::REQUIRED, 'Пароль')
-            ->addOption('locale', null, InputOption::VALUE_REQUIRED, 'ru|en', $this->translator->getLocale());
+            ->addArgument('email', InputArgument::REQUIRED, 'Admin email')
+            ->addArgument('password', InputArgument::REQUIRED, 'Password')
+            ->addOption('locale', null, InputOption::VALUE_REQUIRED, 'ru|en', $this->translator->getLocale())
+            ->addOption('force', 'f', InputOption::VALUE_NONE, 'Force update if email already exists');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -59,6 +60,12 @@ class CreateAdminCommand extends Command
         $user = $this->em->getRepository(User::class)->findOneBy(['email' => $email]);
 
         if ($user) {
+
+            if (!$input->getOption('force')) {
+                $output->writeln('<error>' . $this->translator->trans('command.create_admin.use_force_option') . '</error>');
+                return Command::FAILURE;
+            }
+
             $user->setPassword($this->hasher->hashPassword($user, $password));
             $this->em->flush();
             $output->writeln($this->translator->trans('command.create_admin.password_updated', ['email' => $email]));
