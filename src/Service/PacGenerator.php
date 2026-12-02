@@ -5,10 +5,16 @@ namespace App\Service;
 use App\Entity\PacRule;
 use App\Service\VersionService;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class PacGenerator
 {
-    public function __construct(private EntityManagerInterface $em, private VersionService $vs) {}
+    public function __construct(
+        private EntityManagerInterface $em, 
+        private VersionService $vs,
+        #[Autowire(param: 'app.pac.filename')]
+        private readonly string $pacFilename = 'proxy.pac',
+    ) {}
 
     public function generate(): string
     {
@@ -32,7 +38,7 @@ class PacGenerator
         $lastModified = ($this->lastModified()?->setTimezone(new \DateTimeZone('UTC')))->format(DATE_ATOM) ?? '-';
 
         return implode("\n", [
-            '// proxy.pac — изменено PAC Manager ' . $lastModified,
+            "// {$this->pacFilename}".' — изменено PAC Manager ' . $lastModified,
             'function matchDomain(host, domain) {',
             '    if (!domain) return false;',
             '    if (domain.indexOf("*") !== -1) {',

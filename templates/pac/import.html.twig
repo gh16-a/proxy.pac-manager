@@ -1,10 +1,10 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'page.import_file.title'|trans }}{% endblock %}
+{% block title %}{{ 'page.import_file.title'|trans({'%pac_filename%': pac_filename}) }}{% endblock %}
 
 {% block body %}
 <div class="container mt-3">
-    <h1 class="h3 mb-3">{{ 'page.import_file.subtitle'|trans }}</h1>
+    <h1 class="h3 mb-3">{{ 'page.import_file.subtitle'|trans({'%pac_filename%': pac_filename}) }}</h1>
 
     {% for label, messages in app.flashes(['success', 'error']) %}
         {% for message in messages %}

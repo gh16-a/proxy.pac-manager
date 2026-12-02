@@ -65,6 +65,9 @@ class PacControllerTest extends WebTestCase
         $_ENV['PAC_FILENAME'] = 'wpad.dat';
         static::bootKernel(); // или через отдельный env-файл для теста
         $this->testPacContentHeadersAndBody();
+
+        $content = $this->client->getResponse()->getContent();
+        $this->assertStringStartsWith("// {$_ENV['PAC_FILENAME']}", $content); // проверка наличия имени в начале ответа
     }
 
     public function testPacPreviewPageMatchesEndpoint(): void

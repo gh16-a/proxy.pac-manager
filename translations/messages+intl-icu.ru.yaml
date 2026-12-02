@@ -18,8 +18,8 @@ page:
     enter: 'Войти'
     alert: 'Неверный email или пароль.'
   import_file:
-    title: 'Импорт proxy.pac'
-    subtitle: 'Импорт proxy.pac'
+    title: 'Импорт {pac_filename}'
+    subtitle: 'Импорт {pac_filename}'
     action:
       import: 'Импортировать'
       back: 'Назад'
@@ -29,8 +29,8 @@ page:
         добавляются к существующим данным, дубликаты пропускаются.'
     file: 'Файл proxy.pac'
   preview:
-    title: 'Содержимое proxy.pac'
-    subtitle: 'Текущий proxy.pac'
+    title: 'Содержимое {pac_filename}'
+    subtitle: 'Текущий {pac_filename}'
     action:
       copy: 'Скопировать'
       copied: 'Скопировано'
@@ -41,7 +41,7 @@ base:
     rules: 'Правила'
     pacFile: 'PAC-файл'
     import_pac_file: 'Импорт PAC'
-    pac_contents : 'Содержимое proxy.pac'
+    pac_contents : 'Содержимое {pac_filename}'
     logout: 'Выйти'
 
 action:
