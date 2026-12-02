@@ -131,6 +131,7 @@ command:
         short_password: 'Password is too short (minimum 6 characters)'
         password_updated: 'Password updated: {email}'
         created: 'Admin created: {email}'
+        use_force_option : 'Use --force to update the password.'
 
 pac:
   check:

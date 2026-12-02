@@ -130,6 +130,7 @@ command:
         short_password: 'Пароль слишком короткий (минимум 6 символов)'
         password_updated: 'Пароль обновлён: {email}'
         created: 'Создан администратор: {email}'
+        use_force_option: 'Используйте опцию --force для обновления пароля'
 pac:
   check:
     title: 'Проверка правил PAC'
