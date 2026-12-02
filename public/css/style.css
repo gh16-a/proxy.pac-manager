@@ -13,3 +13,11 @@
     text-align: center;
     min-width: 8em;
 }
+
+input.form-control {
+    min-width: 85px;
+}
+
+select.form-select {
+    min-width: 10em;
+}
