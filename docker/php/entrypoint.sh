@@ -36,7 +36,7 @@ warm_cache() {
 }
 
 case "${1:-}" in
-    web|fpm) ;;            # основной сценарий
+    php-fpm|web|fpm) ;;    # основной сценарий
     *)                     # любая другая команда (sh, composer, phpunit) — без подготовки
         exec "$@"
         ;;
