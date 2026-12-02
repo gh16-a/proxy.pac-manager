@@ -24,7 +24,7 @@
             <a class="nav-link text-light" href="{{ path('app_pac_import') }}">{{ 'base.menu.import_pac_file'|trans }}</a>
         {% endif %}
         {% if app.user %}
-            <a class="nav-link text-light" href="{{ path('app_pac_preview') }}">{{ 'base.menu.pac_contents'|trans }}</a>
+            <a class="nav-link text-light" href="{{ path('app_pac_preview') }}">{{ 'base.menu.pac_contents'|trans({'%pac_filename%': pac_filename}) }}</a>
             <span class="text-light">{{ app.user.email }}</span>
             <a class="btn btn-outline-light btn-sm" href="{{ path('app_logout') }}">{{ 'base.menu.logout'|trans }}</a>
         {% endif %}

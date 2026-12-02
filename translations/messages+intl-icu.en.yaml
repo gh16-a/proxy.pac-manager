@@ -18,8 +18,8 @@ page:
     enter: 'Sign In'
     alert: 'Invalid email or password.'
   import_file:
-    title: 'Import proxy.pac'
-    subtitle: 'Import proxy.pac'
+    title: 'Import {pac_filename}'
+    subtitle: 'Import {pac_filename}'
     action:
       import: 'Import'
       back: 'Back'
@@ -30,8 +30,8 @@ page:
         to the existing data, duplicates are skipped.'
     file: 'File proxy.pac'
   preview:
-    title: 'proxy.pac contents'
-    subtitle: 'Current proxy.pac'
+    title: '{pac_filename} contents'
+    subtitle: 'Current {pac_filename}'
     action:
       copy: 'Copy'
       copied: 'Copied'
@@ -43,7 +43,7 @@ base:
     rules: 'Rules'
     pacFile: 'PAC File'
     import_pac_file: 'Import PAC'
-    pac_contents: 'proxy.pac contents'
+    pac_contents: '{pac_filename} contents'
     logout: 'Sign Out'
 
 action:

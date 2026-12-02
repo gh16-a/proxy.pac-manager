@@ -6,10 +6,17 @@ use App\Entity\PacRule;
 use App\Service\VersionService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class PacGenerator
 {
-    public function __construct(private EntityManagerInterface $em, private VersionService $vs, private TranslatorInterface $translator) {}
+    public function __construct(
+        private EntityManagerInterface $em, 
+        private VersionService $vs, 
+        private TranslatorInterface $translator,
+        #[Autowire(param: 'app.pac.filename')]
+        private readonly string $pacFilename = 'proxy.pac',
+    ) {}
 
     public function generate(): string
     {
@@ -40,7 +47,7 @@ class PacGenerator
         $lastModified = ($this->lastModified()?->setTimezone(new \DateTimeZone('UTC')))->format(DATE_ATOM) ?? '-';
 
         return implode("\n", [
-            '// proxy.pac — '.$this->translator->trans('pac_file.changed_by') ." $lastModified",
+            "// {$this->pacFilename}".' — '.$this->translator->trans('pac_file.changed_by') ." $lastModified",
             'function FindProxyForURL(url, host) {',
             '    host = (host || "").toLowerCase();',
             '    if (isPlainHostName(host) ||',
