@@ -37,17 +37,17 @@ final class PacGenerateCommand extends Command
     protected function configure(): void
     {
         $this
-            ->addArgument('path', InputArgument::OPTIONAL, 'Путь к файлу вывода; то же, что --output (приоритет ниже)')
+            ->addArgument('path', InputArgument::OPTIONAL, 'Output file path; same as --output (lower priority)')
             ->addOption(
                 'output',
                 null,
                 InputOption::VALUE_REQUIRED,
-                'Путь к файлу вывода, по умолчанию var/pac/<PAC_FILENAME>.',
+                'Output file path (defaults to var/pac/<PAC_FILENAME>)',
                 $this->projectDir . '/var/pac/' . $this->pacFilename,
             )
-            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Только показать в stdout, ничего не записывать')
-            ->addOption('locale', null, InputOption::VALUE_REQUIRED, 'ru|en', $this->translator->getLocale())
-            ->addOption('about', null, InputOption::VALUE_NONE, 'Показать версию продукта и выйти');
+            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Print output to stdout only without writing to a file')
+            ->addOption('locale', null, InputOption::VALUE_REQUIRED, 'Locale (ru|en)', $this->translator->getLocale())
+            ->addOption('about', null, InputOption::VALUE_NONE, 'Display product version and exit');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
