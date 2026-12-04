@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
@@ -46,7 +47,16 @@ class CreateAdminCommandTest extends KernelTestCase
         $this->assertTrue($hasher->isPasswordValid($user, 'SuperSecret123'));
     }
 
-    public function testPromoteExistingUserToAdmin(): void
+    public function testRestrictedPromoteExistingAdminWithoutForceOption(): void
+    {
+        UsersStory::load();
+
+        $user = UsersStory::getAdmin();
+
+        $this->_testPromoteExistingUser($user, false, expectedCommandIsSuccessful: false);
+    }
+
+    public function testPromoteExistingUserToAdminWithForceOption(): void
     {
         UsersStory::load();
 
@@ -54,7 +64,7 @@ class CreateAdminCommandTest extends KernelTestCase
         $this->_testPromoteExistingUser($user);
     }
 
-    public function testPromoteExistingAdmin(): void
+    public function testPromoteExistingAdmiWithForceOption(): void
     {
         UsersStory::load();
 
@@ -63,7 +73,9 @@ class CreateAdminCommandTest extends KernelTestCase
         $this->_testPromoteExistingUser($user);
     }
 
-    private function _testPromoteExistingUser(User $existingUser): User
+
+
+    private function _testPromoteExistingUser(User $existingUser, bool $forceOption = true, bool $expectedCommandIsSuccessful = true): ?User
     {
         $newPassword = $existingUser->getPassword() . '!@NewAdminPass456!@';
 
@@ -73,9 +85,15 @@ class CreateAdminCommandTest extends KernelTestCase
         $tester->execute([
             'email' => $existingUser->getEmail(),
             'password' => $newPassword,
+            '--force' => $forceOption,
         ]);
+        if ($expectedCommandIsSuccessful) {
+            $tester->assertCommandIsSuccessful();
+        } else {
+            $this->assertSame(Command::FAILURE, $tester->getStatusCode());
+            return null;
+        }
 
-        $tester->assertCommandIsSuccessful();
 
         // Очищаем кэш Doctrine, чтобы гарантированно прочитать свежие данные из БД
         $em = self::getContainer()->get(EntityManagerInterface::class);
@@ -108,6 +126,7 @@ class CreateAdminCommandTest extends KernelTestCase
             $tester->execute([
                 'email' => $user->getEmail(),
                 'password' => $user->getPassword() . 'SuperSecret123',
+                '--force' => true,
                 '--locale' => $locale,
             ]);
 

@@ -118,11 +118,16 @@ class ProxyServer
 
     public function addRule(PacRule $rule): static
     {
-        if (!$this->rules->contains($rule)) {
+        if (!$this->hasRules($rule)) {
             $this->rules->add($rule);
             $rule->setProxy($this);
         }
         return $this;
+    }
+
+    public function hasRules(PacRule $rule): bool
+    {
+        return $this->rules->contains($rule);
     }
 
     public function removeRule(PacRule $rule): static

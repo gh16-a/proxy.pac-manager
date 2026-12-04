@@ -5,20 +5,27 @@ namespace App\Tests\Unit;
 use App\Entity\PacRule;
 use App\Entity\ProxyServer;
 use App\Service\PacGenerator;
+use App\Factory\ProxyServerFactory;
+use App\Factory\PacRuleFactory;
+use App\Tests\Contracts\TranslatorTrait;
+use App\Tests\Unit\Contracts\FactoryTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use PHPUnit\Framework\TestCase;
-use Symfony\Contracts\Translation\TranslatorInterface;
-use Symfony\Contracts\Translation\TranslatorTrait;
+
 
 class PacGeneratorTest extends TestCase
 {
+    use TranslatorTrait;
+    use FactoryTrait;
+
     private string $defaultLocale;
 
     protected function setUp(): void
     {
-        $this->defaultLocale=\Locale::getDefault();
+        parent::setUp();
+
+        $this->defaultLocale = \Locale::getDefault();
     }
 
     public function testEmptyConfigGeneratesDirect(): void
@@ -33,7 +40,12 @@ class PacGeneratorTest extends TestCase
     public function testProxyAloneDoesNotRouteAnything(): void
     {
         // прокси без правил: ни одного PROXY в выводе, фолбэк — DIRECT
-        $proxy = $this->makeProxy('main', '10.0.0.5', 3128);
+        $proxy = $this->makeProxy([
+            'name' => 'main',
+            'host' => '10.0.0.5',
+            'port' => 3128,
+            'scheme' => 'PROXY',
+        ]);
         $content = (new PacGenerator($this->createEm([$proxy], []), $this->createVersionService(), $this->getTranslator()))->generate();
 
         $this->assertStringNotContainsString('PROXY ', $content);
@@ -42,9 +54,18 @@ class PacGeneratorTest extends TestCase
 
     public function testWildcardRuleRoutesThroughMatchDomain(): void
     {
-        $proxy = $this->makeProxy('main', '10.0.0.5', 3128);
-        $rule = $this->makeRule('*.example.com', 10, $proxy);
+        $proxy = $this->makeProxy([
+            'name' => 'main',
+            'host' => '10.0.0.5',
+            'port' => 3128,
+            'scheme' => 'PROXY',
+        ]);
 
+        $rule = $this->makeRule([
+            'pattern' => '*.example.com',
+            'priority' => 10,
+            'proxy' => $proxy,
+        ]);
         $content = (new PacGenerator($this->createEm([$proxy], [$rule]), $this->createVersionService(), $this->getTranslator()))->generate();
 
         $this->assertStringContainsString('shExpMatch(host, "*.example.com")', $content);
@@ -53,10 +74,19 @@ class PacGeneratorTest extends TestCase
 
     public function testPlainDomainRoutesThroughMatchDomain(): void
     {
-        $proxy = $this->makeProxy('main', '10.0.0.5', 3128);
-        $rule = $this->makeRule('example.org', 5, $proxy);
+        $proxy = $this->makeProxy([
+            'name' => 'main',
+            'host' => '10.0.0.5',
+            'port' => 3128,
+            'scheme' => 'PROXY',
+        ]);
+        $rule = $this->makeRule([
+            'pattern' => 'example.org',
+            'priority' => 5,
+            'proxy' => $proxy,
+        ]);
 
-        $content = (new PacGenerator($this->createEm([$proxy], [$rule]), $this->createVersionService(), $this->getTranslator()))->generate();
+        $content = (new PacGenerator($em = $this->createEm([$proxy], [$rule]), $this->createVersionService(), $this->getTranslator()))->generate();
 
         $this->assertStringContainsString('host == "example.org"', $content);
         $this->assertStringContainsString('PROXY 10.0.0.5:3128', $content);
@@ -64,7 +94,11 @@ class PacGeneratorTest extends TestCase
 
     public function testBypassForLocalHostsAlwaysDirect(): void
     {
-        $proxy = $this->makeProxy('main', '10.0.0.5', 3128);
+        $proxy = $this->makeProxy([
+            'name' => 'main',
+            'host' => '10.0.0.5',
+            'port' => 3128,
+        ]);
         $content = (new PacGenerator($this->createEm([$proxy], []), $this->createVersionService(), $this->getTranslator()))->generate();
 
         $this->assertStringContainsString('isPlainHostName(host)', $content);
@@ -75,9 +109,21 @@ class PacGeneratorTest extends TestCase
 
     public function testRulesSortedByPriority(): void
     {
-        $proxy = $this->makeProxy('main', '10.0.0.5', 3128);
-        $first = $this->makeRule('high.example.com', 1, $proxy);
-        $second = $this->makeRule('low.example.com', 9, $proxy);
+        $proxy = $this->makeProxy([
+            'name' => 'main',
+            'host' => '10.0.0.5',
+            'port' => 3128,
+        ]);
+        $first = $this->makeRule([
+            'pattern' => 'high.example.com',
+            'priority' => 1,
+            'proxy' => $proxy,
+        ]);
+        $second = $this->makeRule([
+            'pattern' => 'low.example.com',
+            'priority' => 9,
+            'proxy' => $proxy,
+        ]);
 
         // мок учитывает orderBy — как реальный репозиторий из базы
         $content = (new PacGenerator(
@@ -100,9 +146,24 @@ class PacGeneratorTest extends TestCase
 
     public function testRuleOfInactiveProxySkipped(): void
     {
-        $active = $this->makeProxy('active', '10.0.0.5', 3128, true);
-        $inactive = $this->makeProxy('dead', '10.0.0.9', 3128, false);
-        $rule = $this->makeRule('only-via-dead.com', 1, $inactive);
+        $active = $this->makeProxy([
+            'name' => 'main',
+            'host' => '10.0.0.5',
+            'port' => 3128,
+            'active' => true,
+        ]);
+        $inactive = $this->makeProxy([
+            'name' => 'dead',
+            'host' => '10.0.0.9',
+            'port' => 3128,
+            'active' => false,
+        ]);
+
+        $rule = $this->makeRule([
+            'pattern' => 'only-via-dead.com',
+            'priority' => 1,
+            'proxy' => $inactive,
+        ]);
 
         $content = (new PacGenerator($this->createEm([$active], [$rule]), $this->createVersionService(), $this->getTranslator()))->generate();
 
@@ -111,25 +172,34 @@ class PacGeneratorTest extends TestCase
     }
 
     // --- помощники ---
-
-    private function makeProxy(string $name, string $host, int $port, bool $active = true): ProxyServer
+    /**
+     * @param array{ 
+     *      scheme? : string,
+     *      name? : string,
+     *      host? : string,
+     *      port? : int, 
+     *      active? : bool      // по умолчанию,true
+     * } $attributes 
+     */
+    private function makeProxy(array $attributes): ProxyServer
     {
-        $p = new ProxyServer();
-        $p->setName($name);
-        $p->setHost($host);
-        $p->setPort($port);
-        $p->setActive($active);
+        /** @var ProxyServer $p */
+        $p = $this->newObject(ProxyServerFactory::class, $attributes + ['active' => true]);
         return $p;
     }
 
-    private function makeRule(string $pattern, int $priority, ?ProxyServer $proxy): PacRule
+    /**
+     * @param array{
+     *      pattern?     : string,
+     *      priority?    : int,
+     *      proxy       : ProxyServer
+     * } $attributes 
+     */
+    private function makeRule(array $attributes): PacRule
     {
-        $r = new PacRule();
-        $r->setPattern($pattern);
-        $r->setPriority($priority);
-        if ($proxy) {
-            $r->setProxy($proxy);
-        }
+        /** @var PacRule $r */
+        $r = $this->newObject(PacRuleFactory::class, $attributes);
+
         return $r;
     }
 
@@ -151,7 +221,7 @@ class PacGeneratorTest extends TestCase
 
         $em = $this->createStub(EntityManagerInterface::class);
         $em->method('getRepository')->willReturnCallback(
-            fn(string $class) => $class === \App\Entity\ProxyServer::class ? $proxyRepo : $ruleRepo
+            static fn(string $class) => $class === \App\Entity\ProxyServer::class ? $proxyRepo : $ruleRepo
         );
 
         return $em;
@@ -161,12 +231,5 @@ class PacGeneratorTest extends TestCase
         $version = $this->createStub(\App\Service\VersionService::class);
         $version->method('getVersion')->willReturn('1.0.0-test');
         return $version;
-    }
-
-    private function getTranslator(): TranslatorInterface
-    {
-        return new class implements TranslatorInterface {
-            use TranslatorTrait;
-        };
     }
 }

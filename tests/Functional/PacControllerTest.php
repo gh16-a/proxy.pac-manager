@@ -4,28 +4,31 @@ namespace App\Tests\Functional;
 
 use App\Entity\PacRule;
 use App\Entity\ProxyServer;
+use App\Factory\ProxyServerFactory;
+use App\Factory\PacRuleFactory;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\Persistence\Proxy;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Zenstruck\Foundry\Test\Factories;
+use Zenstruck\Foundry\Test\ResetDatabase;
 
 class PacControllerTest extends WebTestCase
 {
+    use ResetDatabase;
+    use Factories;
+
     private KernelBrowser $client;
     private EntityManagerInterface $em;
-    private ProxyServer $proxy;
+    private ?ProxyServer $proxy;
 
     protected function setUp(): void
     {
+        parent::setUp();
+
         self::ensureKernelShutdown();
 
         $this->client = static::createClient();
         $this->em = $this->client->getContainer()->get(EntityManagerInterface::class);
-
-        $this->em->createQuery('DELETE FROM App\Entity\User')->execute();
-        $this->em->createQuery('DELETE FROM App\Entity\PacRule')->execute();
-        $this->em->createQuery('DELETE FROM App\Entity\ProxyServer')->execute();
-        //$this->em->createQuery('DELETE FROM App\Entity\User')->execute();
     }
 
     private function pacUrl(): string
@@ -41,7 +44,23 @@ class PacControllerTest extends WebTestCase
 
     public function testPacContentHeadersAndBody(): void
     {
-        $this->seedProxy();
+
+        $this->addProxy(
+            name: 'somename',
+            scheme: 'PROXY',
+            host: '10.0.1.1',
+            port: 3128
+        )
+            ->addRule('*.internal.local', 10)
+            ->addProxy(
+                name: 'somename2',
+                scheme: 'PROXY',
+                host: '10.0.1.11',
+                port: 3128
+            )
+            ->addRule('.somewhere.com', 10)
+            ->flushEm();
+
 
         $this->client->request('GET', $this->pacUrl());
 
@@ -52,7 +71,7 @@ class PacControllerTest extends WebTestCase
         $this->assertStringContainsString('FindProxyForURL', $content);
         $this->assertStringContainsString('shExpMatch(host, "*.internal.local")', $content);
         $this->assertStringContainsString('PROXY 10.0.1.1:3128', $content);
-        $this->assertStringContainsString('PROXY 10.0.1.1:3128', $content);
+        $this->assertStringContainsString('PROXY 10.0.1.11:3128', $content);
     }
 
 
@@ -126,7 +145,7 @@ class PacControllerTest extends WebTestCase
         $this->client->request('GET', $this->pacUrl());
         $endpointContent = $this->client->getResponse()->getContent();
 
-        $crawler = $this->client->request('GET', $this->generateUrl('app_pac_preview', ['_locale' => 'en']));
+        $crawler = $this->client->request('GET', $this->generateUrl('app_pac_preview'));
         $previewContent = $crawler->filter('#pac-content')->text();
 
         $normalize = fn(string $s): string => trim((string) preg_replace('/\s+/', ' ', $s));
@@ -170,34 +189,38 @@ class PacControllerTest extends WebTestCase
 
     private function generateUrl(string $route, array $params = []): string
     {
-        return static::getContainer()->get('router')->generate($route, $params);
+        return static::getContainer()->get('router')->generate($route, $params + ['_locale' => $_ENV['APP_LOCALE']]);
     }
 
     private function addProxy(string $name, string $host, int $port, string $scheme = 'PROXY', bool $isActive = true): self
     {
-        $this->proxy = (new ProxyServer())
-            ->setName($name)
-            ->setHost($host)
-            ->setPort($port)
-            ->setScheme($scheme)
-            ->setActive($isActive);
+        /** @var ProxyServer $proxy */
+        $proxy = ProxyServerFactory::createOne([
+            'name' => $name,
+            'host' => $host,
+            'port' => $port,
+            'scheme' => $scheme,
+            'active' => $isActive,
+        ]);
+        $this->proxy = $proxy;
 
-        $this->em->persist($this->proxy);
         return $this;
     }
+
     private function addRule(string $pattern, int $priority): self
     {
-        $rule = (new PacRule())
-            ->setPattern($pattern)
-            ->setPriority($priority)
-            ->setProxy($this->proxy);
+        $rule = PacRuleFactory::createOne([
+            'pattern' => $pattern,
+            'priority' => $priority,
+            'proxy' => $this->proxy,
+        ]);
 
-        $this->em->persist($rule);
         return $this;
     }
+
     private function flushEm(): self
     {
-        $this->em->flush();
+        $this->proxy = null;
         return $this;
     }
 }
