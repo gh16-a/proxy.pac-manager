@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Factory;
+
+use App\Entity\User;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
+
+/**
+ * @extends PersistentObjectFactory<User>
+ */
+final class UserFactory extends PersistentObjectFactory
+{
+    public function __construct(
+        private readonly UserPasswordHasherInterface $passwordHasher,
+    ) {}
+
+    public static function class(): string
+    {
+        return User::class;
+    }
+
+    protected function defaults(): array|callable
+    {
+        return [
+            'email' => self::faker()->unique()->safeEmail(),
+            'password' => '12345',
+            'roles' => [],
+        ];
+    }
+
+    protected function initialize(): static
+    {
+        return $this->afterInstantiate(function (User $user): void {
+            if ($user->getPassword() !== '') {
+                $user->setPassword(
+                    $this->passwordHasher->hashPassword($user, $user->getPassword())
+                );
+            }
+        });
+    }
+
+    public function asUser(): static
+    {
+        return $this->with(['roles' => [User::ROLE_USER]]);
+    }
+    public function asAdmin(): static
+    {
+        return $this->with(['roles' => [User::ROLE_ADMIN]]);
+    }
+}
