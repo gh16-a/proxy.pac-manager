@@ -67,6 +67,9 @@ class CreateAdminCommand extends Command
             }
 
             $user->setPassword($this->hasher->hashPassword($user, $password));
+            $user
+                ->setPassword($this->hasher->hashPassword($user, $password))
+                ->addRole(User::ROLE_ADMIN);
             $this->em->flush();
             $output->writeln($this->translator->trans('command.create_admin.password_updated', ['email' => $email]));
 
@@ -75,8 +78,8 @@ class CreateAdminCommand extends Command
 
         $user = new User();
         $user->setEmail($email)
-             ->setRoles(['ROLE_ADMIN'])
-             ->setPassword($this->hasher->hashPassword($user, $password));
+            ->addRole(User::ROLE_ADMIN)
+            ->setPassword($this->hasher->hashPassword($user, $password));
 
         $this->em->persist($user);
         $this->em->flush();
