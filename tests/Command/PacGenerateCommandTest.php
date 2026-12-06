@@ -59,6 +59,13 @@ class PacGenerateCommandTest extends KernelTestCase
         }
     }
 
+    /**
+     * 
+     * @return array{ 
+     *      output: string,
+     *      proxies: ProxyServer[]
+     * }
+     */
     public function testFastCheckDryRunResult()
     {
         PacRulesStory::load();
@@ -104,7 +111,7 @@ class PacGenerateCommandTest extends KernelTestCase
         );
 
         $foundProxies = [];
-        if (preg_match_all('/(HTTPS?|SOCKS[45]) +([\w\d._-]+:[\d]+)/', $output, $matches)) { // ([\w-_\.]+:\d+)
+        if (preg_match_all('/(PROXY|HTTPS?|SOCKS[45]) +([\w\d._-]+:[\d]+)/', $output, $matches)) { // ([\w-_\.]+:\d+)
             $foundProxies = array_unique(array_map(
                 static fn(string $m1, string $m2): mixed => "$m1 $m2",
                 $matches[1],

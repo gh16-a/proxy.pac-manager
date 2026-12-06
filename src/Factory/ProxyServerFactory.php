@@ -24,6 +24,7 @@ final class ProxyServerFactory extends PersistentObjectFactory
             'host' => self::faker()->unique()->domainName(),
             'port' => self::faker()->unique()->numberBetween(1000, 4000),
             'scheme' => self::faker()->randomElement([
+                'PROXY',
                 'HTTP',
                 'HTTPS',
                 'SOCKS4',
@@ -31,11 +32,6 @@ final class ProxyServerFactory extends PersistentObjectFactory
             ]),
             'comment' => self::faker()->unique()->sentence(4),
         ];
-    }
-
-    protected function initialize(): static
-    {
-        return $this->active();
     }
 
     public function active(): static
