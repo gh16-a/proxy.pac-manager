@@ -61,7 +61,21 @@ class PacRule
     }
     public function setProxy(?ProxyServer $proxy): static
     {
+        if ($this->proxy === $proxy) {
+            return $this;
+        }
+
+        $oldProxy = $this->proxy;
         $this->proxy = $proxy;
+
+        if ($oldProxy?->hasRules($this)) {
+            $oldProxy->removeRule($this);
+        }
+
+        if ($proxy !== null && !$proxy->hasRules($this)) {
+            $proxy->addRule($this);
+        }
+
         return $this;
     }
     public function getUpdatedAt(): \DateTimeImmutable

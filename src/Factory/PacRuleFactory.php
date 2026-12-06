@@ -23,6 +23,7 @@ final class PacRuleFactory extends PersistentObjectFactory
         return [
             'pattern' => $this->getRandomPattern(),
             'priority' => self::faker()->unique()->numberBetween(0, 10000),
+            'proxy' => ProxyServerFactory::new(),
         ];
     }
 
