@@ -1,5 +1,7 @@
 # PAC Manager
 
+**English** | [Русский](README.md)
+
 A web interface for managing the `proxy.pac` file: maintaining a list of proxy
 servers, domain routing rules, authorization, and generation of a ready-made
 PAC file.
@@ -34,6 +36,178 @@ PAC file.
 | Templates | Twig + Bootstrap 5.3 |
 | Tests | PHPUnit (Unit + Functional suites) |
 | Infrastructure | Docker Compose |
+
+# Project Management via Makefile
+
+This repository includes a self-documenting, bilingual `Makefile` to streamline environment bootstrapping, Docker container management, Symfony Console, Doctrine migrations, multi-DBMS backups, test suites, and custom application commands.
+
+> **Compatibility:** Tested and verified on **macOS** (including built-in GNU Make 3.81) and **Linux** (GNU Make 4.x).
+
+---
+
+## Quick Start
+
+Run `make` without arguments to display a categorized list of all available targets:
+
+```bash
+make
+# or
+make help
+```
+
+First-time project deployment from scratch:
+
+```bash
+make env-init   # 1. Generate .env.local from .env.local.example with random secrets & free HTTP port
+make env-setup  # 2. Start containers, install dependencies, migrate DB, create admin, warm up cache & verify health
+```
+
+---
+
+## Environment Bootstrapping & Setup
+
+1. **`make env-init`** prepares your local configuration automatically:
+   * Copies `.env.local.example` to `.env.local`.
+   * Finds an available local TCP port starting from `8080` and sets `HTTP_PORT`.
+   * Generates cryptographically secure random values for `APP_SECRET`, `PAC_URL_SECRET` (`CHANGE_ME_PAC_TOKEN`), `ADMIN_PASSWORD`, and `DB_PASSWORD` / `POSTGRES_PASSWORD`.
+   * **Backup & DB Password Protection:** If `.env.local` already exists, prompts for confirmation `[y/N]`, saves a backup copy to `.env.local.bak`, and asks whether to preserve the existing database password `[Y/n]` so existing PostgreSQL volumes remain compatible.
+2. **`make env-setup`** runs the full initial setup pipeline in one command (`up` → `install` → `migrate` → `admin-init` → `health` → `cache:warmup`) and prints the administrator credentials upon completion. If `.env.local` is missing, it offers to run `make env-init` interactively.
+
+---
+
+## Database Backups & Rotation
+
+The `Makefile` supports compressed `.sql.gz` backups for **PostgreSQL**, **MySQL**, and **SQLite** (controlled via `DB_TYPE`):
+
+* **`make db-backup`** — creates a timestamped compressed dump in `var/backups/` and automatically rotates old files (deletes backups older than `BACKUP_KEEP_DAYS`, while always preserving at least `BACKUP_MIN_KEEP` latest copies).
+* **`make db-backups`** — lists all available backups for the current `DB_TYPE` (newest first) with file sizes and timestamps.
+* **`make db-restore`** — restores the database from a backup (protected by `guard-not-prod` and `[y/N]` confirmation):
+  ```bash
+  make db-restore                                       # Restores from the latest backup automatically
+  make db-restore var/backups/postgres_20261203.sql.gz  # Restores from a specific file (positional)
+  make db-restore FILE=var/backups/postgres_20261203.sql.gz
+  ```
+
+---
+
+## Passing Arguments to Targets
+
+Targets `sf`, `logs`, `tests`, `composer`, `app-admin-create`, `app-pac-generate`, and `db-restore` support two ways of passing arguments:
+
+### 1. Positional Arguments (without `ARGS=`)
+Works for commands and arguments that **do not start with a hyphen `-`**:
+
+```bash
+make sf debug:router
+make sf make:entity
+make logs nginx
+make tests UserTest
+make composer require symfony/mailer
+```
+
+### 2. Using the `ARGS` Variable (for flags with `-` and `--`)
+Because GNU Make intercepts arguments starting with `-` as its own CLI options, any flags like `--testdox`, `--filter`, or `--help` must be passed via `ARGS="..."`:
+
+```bash
+make tests ARGS="--testdox --filter UserTest"
+make cc ARGS="--env=prod"
+make app-admin-create ARGS="--help"
+make app-pac-generate ARGS="--output=public/proxy.pac"
+```
+
+> **Note:** Running `make app-pac-generate` without arguments defaults to `--dry-run`.
+
+---
+
+## Configuration & Environment Overrides
+
+The `Makefile` automatically loads variables from `.env` and `.env.local` (values in `.env.local` take precedence). You can override any default setting in `.env.local`:
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `APP_ENV` | `dev` | Application environment (`dev`, `test`, `prod`). |
+| `DC` | `docker compose` | Docker Compose command (quotes are stripped automatically if used). |
+| `PHP_CONTAINER` | `php` | Name of the PHP service in `docker-compose.yml`. |
+| `WEB_CONTAINER` | `nginx` | Name of the web server service in `docker-compose.yml`. |
+| `DB_CONTAINER` | `db` | Name of the database service in `docker-compose.yml`. |
+| `HTTP_PORT` | `8080` | Host port mapped to Nginx. |
+| `DB_TYPE` | `postgres` | Database engine for backup/restore (`postgres`, `mysql`, `sqlite`). |
+| `BACKUP_DIR` | `var/backups` | Directory for storing database backups. |
+| `BACKUP_KEEP_DAYS` | `10` | Delete backups older than this number of days. |
+| `BACKUP_MIN_KEEP` | `3` | Minimum number of latest backups to keep regardless of age. |
+| `POSTGRES_DATA_DIR` | *empty* | Optional host path for bind-mounted PostgreSQL data (wiped by `make down-volumes`). |
+| `TESTS_DB_RECREATE` | `0` | Set to `1` to automatically drop & recreate the test database before `make tests`. |
+| `MAKE_LANG` | *auto* | Language for help output and prompts (`en` or `ru`). Auto-detected from system `LANG`. |
+
+### Inspecting Resolved Variables
+To check the exact value resolved by `make` (including `.env.local` overrides), run:
+
+```bash
+make print-local-APP_ENV
+make print-local-DC
+```
+
+---
+
+## Localization (`en` / `ru`)
+
+All help descriptions and terminal prompts are stored in `.make/`:
+* `.make/lang.en.mk` — English localization;
+* `.make/lang.ru.mk` — Russian localization.
+
+You can force a specific language in `.env.local` (`MAKE_LANG=en`) or per invocation:
+
+```bash
+make help MAKE_LANG=en
+```
+
+---
+
+## Safety Guards & Health Checks
+
+* **Production Guards (`guard-not-prod`):** Destructive targets (`diff`, `fixtures`, `db-reset`, `db-restore`, `down-volumes`) check `APP_ENV` both in host `.env` files and inside the running PHP container. Execution aborts immediately if `APP_ENV=prod` is detected. `db-reset`, `db-restore`, and `down-volumes` also require interactive confirmation `[y/N]`.
+* **Container State Guards (`guard-running` / `guard-not-running`):** Prevents running console/backup commands when containers are stopped, or running `env-setup` when containers are already active.
+* **Public Port Warning (`check-public-port`):** Automatically runs during `make up`, `make build`, and `make health` to warn if Nginx is bound to all network interfaces (`0.0.0.0` / `[::]`) and exposed externally.
+
+---
+
+## Available Targets
+
+### Setup & Initialization
+* `make env-init` — Generate `.env.local` from `.env.local.example` (with backup & random secrets).
+* `make env-setup` — Full initial setup: start containers, install dependencies, migrate DB, create admin, check health, and warm up cache.
+
+### Application Commands
+* `make app-admin-create` — Create a `ROLE_ADMIN` user or update an existing user's password.
+* `make app-pac-generate` — Generate `proxy.pac` from current rules (defaults to `--dry-run`).
+
+### Docker Management & State
+* `make up` / `make down` / `make restart` — Start, stop, and restart containers (using `--env-file .env.local`).
+* `make build` — Rebuild Docker images and start containers.
+* `make down-volumes` — Stop containers, remove Docker volumes, and wipe `POSTGRES_DATA_DIR` (if configured).
+* `make health` — Check container status, public port binding, and HTTP response.
+* `make ps` — List running containers.
+* `make logs` — Follow container logs.
+* `make shell` — Open an interactive `sh` session inside the PHP container.
+
+### Symfony & Database
+* `make sf` — Run any `bin/console` command.
+* `make cc` — Clear Symfony cache.
+* `make composer` / `make install` — Run Composer commands or install dependencies.
+* `make migrate` / `make diff` / `make status` — Manage Doctrine migrations.
+* `make fixtures` — Load Doctrine fixtures.
+* `make db-reset` — Drop and recreate the database, run migrations, and load fixtures.
+
+### Database Backups
+* `make db-backup` — Create a compressed `.sql.gz` dump and rotate old backups.
+* `make db-backups` — List available backup files with size and timestamp.
+* `make db-restore` — Restore database from the latest or specified backup file.
+
+### Tests & Code Quality
+* `make tests` — Run PHPUnit (recreates the test DB beforehand if `TESTS_DB_RECREATE=1`).
+* `make tests-dox` — Run PHPUnit with `--testdox` output.
+* `make stan` — Run PHPStan static analysis.
+* `make cs-fix` — Format code with PHP-CS-Fixer.
 
 ## Quick start
 

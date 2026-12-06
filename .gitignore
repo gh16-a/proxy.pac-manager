@@ -5,6 +5,7 @@
 /.env.*.local
 composer.phar
 /tmp/
+*.bak
 
 ###> symfony/framework-bundle ###
 /.env.local

@@ -31,6 +31,11 @@
                     <input type="hidden" name="_token" value="{{ csrf_token('delete_rule_' ~ rule.id) }}">
                     <button class="btn btn-sm btn-outline-danger">{{ 'action.delete'|trans }}</button>
                 </form>
+                <button type="button" class="btn btn-sm btn-outline-secondary"
+                        data-bs-toggle="modal" data-bs-target="#pacCheckModal"
+                        data-host="{{ rule.pattern }}">
+                    {% trans %}pac.check.button{% endtrans %}
+                </button>
             </td>
         </tr>
     {% else %}
@@ -38,6 +43,9 @@
     {% endfor %}
     </tbody>
 </table>
+
+{{ include('pac/_check_modal.html.twig') }}
+
 {% endblock %}
 
 {% block js %}
@@ -49,7 +57,10 @@ function matchDomain(host, domain) {
         var re = new RegExp('^' + domain.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^.]*') + '$', 'i');
         return re.test(host);
     }
-    return host === domain || host.slice(-domain.length - 1) === '.' + domain;
+
+    return host === domain.replace(/^\./,'') || 
+            // поддомен
+            (domain[0]=='.' && host.slice(-domain.length) === domain);
 }
 
 $(function () {

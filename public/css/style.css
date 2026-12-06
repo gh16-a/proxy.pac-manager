@@ -1,0 +1,23 @@
+/* Родительский элемент должен быть точкой отсчета */
+.nav-item.dropdown {
+    position: relative;
+}
+
+/* Выпадающий список вырываем из потока документа */
+.navbar-nav .dropdown-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: auto; /* Чтобы меню не уезжало за правый край экрана */
+    z-index: 1050;
+    text-align: center;
+    min-width: 8em;
+}
+
+input.form-control {
+    min-width: 85px;
+}
+
+select.form-select {
+    min-width: 10em;
+}
