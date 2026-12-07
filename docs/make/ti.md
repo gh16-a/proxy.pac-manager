@@ -1,6 +1,6 @@
 ## Интерактивный запуск тестов (`make ti`)
 
-[English version](ti.sh.en.md)
+[English version](ti.en.md)
 
 Команда `make ti` (обёртка над `tests/interactive.sh`) предназначена для быстрого перезапуска тестов PHPUnit в цикле без необходимости каждый раз вводить команду вручную.
 
