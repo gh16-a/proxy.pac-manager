@@ -663,7 +663,7 @@ docker compose exec php php bin/console dbal:run-sql "SELECT id, name, host, por
 
 ## License
 
-The project is distributed under the MIT license (the `LICENSE` file). In the
+The project is distributed under the MIT license (the [`LICENSE`](LICENSE) file). In the
 copyright holder line, a nickname or an organization name may be used —
 providing a real surname is not required.
 

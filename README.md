@@ -655,7 +655,7 @@ docker compose exec php php bin/console dbal:run-sql "SELECT id, name, host, por
 
 ## Лицензия
 
-Проект распространяется под лицензией MIT (файл `LICENSE`).
+Проект распространяется под лицензией MIT (файл [`LICENSE`](LICENSE) ).
 
 ## Как внести вклад
 

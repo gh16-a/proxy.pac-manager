@@ -1,6 +1,6 @@
 ## Interactive Test Runner (`make ti`)
 
-[Русская версия](ti.sh.md)
+[Русская версия](ti.md)
 
 The `make ti` command (a wrapper around `tests/interactive.sh`) provides an interactive loop for running PHPUnit tests quickly without retyping commands.
 
