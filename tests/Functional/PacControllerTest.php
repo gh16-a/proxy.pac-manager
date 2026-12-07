@@ -1,11 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
-use App\Entity\PacRule;
 use App\Entity\ProxyServer;
-use App\Factory\ProxyServerFactory;
 use App\Factory\PacRuleFactory;
+use App\Factory\ProxyServerFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -44,23 +45,21 @@ class PacControllerTest extends WebTestCase
 
     public function testPacContentHeadersAndBody(): void
     {
-
         $this->addProxy(
             name: 'somename',
             scheme: 'PROXY',
             host: '10.0.1.1',
-            port: 3128
+            port: 3128,
         )
             ->addRule('*.internal.local', 10)
             ->addProxy(
                 name: 'somename2',
                 scheme: 'PROXY',
                 host: '10.0.1.11',
-                port: 3128
+                port: 3128,
             )
             ->addRule('.somewhere.com', 10)
             ->flushEm();
-
 
         $this->client->request('GET', $this->pacUrl());
 
@@ -74,14 +73,12 @@ class PacControllerTest extends WebTestCase
         $this->assertStringContainsString('PROXY 10.0.1.11:3128', $content);
     }
 
-
-
     public function testChainPacContentHeadersAndBody(): void
     {
         $this
-            ->addProxy('chain-1', '10.0.1.1', '3128', 'PROXY', true)
+            ->addProxy('chain-1', '10.0.1.1', 3128, 'PROXY', true)
             ->addRule('?.some.host', 1)
-            ->addProxy('chain-2', '11.0.1.1', '3128', 'PROXY', true)
+            ->addProxy('chain-2', '11.0.1.1', 3128, 'PROXY', true)
             ->addRule('?.some.host', 3)
             ->flushEm();
 
@@ -101,9 +98,9 @@ class PacControllerTest extends WebTestCase
     public function testChainPriorityPacContentHeadersAndBody(): void
     {
         $this
-            ->addProxy('chain-2', '10.0.1.1', '3128', 'PROXY', true)
+            ->addProxy('chain-2', '10.0.1.1', 3128, 'PROXY', true)
             ->addRule('?.some.host', 33)
-            ->addProxy('chain-1', '11.0.1.1', '3128', 'PROXY', true)
+            ->addProxy('chain-1', '11.0.1.1', 3128, 'PROXY', true)
             ->addRule('?.some.host', 3)
             ->flushEm();
 
@@ -153,40 +150,44 @@ class PacControllerTest extends WebTestCase
         $this->assertSame(
             $normalize($endpointContent),
             $normalize($previewContent),
-            'Превью в админке должно совпадать с реальным PAC-файлом'
+            'Превью в админке должно совпадать с реальным PAC-файлом',
         );
     }
-
 
     private function seedProxy(): void
     {
         $this
-            ->addProxy('test-main', '10.0.1.1', '3128', 'PROXY', true)
+            ->addProxy('test-main', '10.0.1.1', 3128, 'PROXY', true)
             ->addRule('*.internal.local', 1)
             ->flushEm();
     }
 
-    private function logInAsAdmin(): \Symfony\Bundle\FrameworkBundle\KernelBrowser
+    private function logInAsAdmin(): KernelBrowser
     {
         $client = $this->client;
         $userRepo = $this->em->getRepository(\App\Entity\User::class);
 
         $user = $userRepo->findOneBy(['email' => 'test@example.com']);
+
         if (!$user) {
             $user = new \App\Entity\User();
             $user->setEmail('test@example.com');
             $user->setRoles(['ROLE_ADMIN']);
             $user->setPassword(
-                $this->client->getContainer()->get('security.password_hasher')->hashPassword($user, 'testpass')
+                $this->client->getContainer()->get('security.password_hasher')->hashPassword($user, 'testpass'),
             );
             $this->em->persist($user);
             $this->em->flush();
         }
 
         $client->loginUser($user);
+
         return $client;
     }
 
+    /**
+     * @param array<string, mixed> $params
+     */
     private function generateUrl(string $route, array $params = []): string
     {
         return static::getContainer()->get('router')->generate($route, $params + ['_locale' => $_ENV['APP_LOCALE']]);
@@ -221,6 +222,7 @@ class PacControllerTest extends WebTestCase
     private function flushEm(): self
     {
         $this->proxy = null;
+
         return $this;
     }
 }

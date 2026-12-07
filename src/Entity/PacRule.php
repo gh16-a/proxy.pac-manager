@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
-use Doctrine\ORM\Mapping as ORM;
 use App\Enum\PatternType;
+use DateTimeImmutable;
+use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 class PacRule
@@ -27,7 +30,7 @@ class PacRule
     private ?ProxyServer $proxy = null;
 
     #[ORM\Column(type: 'datetime_immutable', options: ['default' => 'CURRENT_TIMESTAMP'])]
-    private \DateTimeImmutable $updatedAt;
+    private DateTimeImmutable $updatedAt;
 
     private ?PatternType $cachedType = null;
 
@@ -40,29 +43,37 @@ class PacRule
     {
         return $this->id;
     }
+
     public function getPattern(): string
     {
         return $this->pattern;
     }
+
     public function setPattern(string $pattern): static
     {
         $this->pattern = trim($pattern);
         $this->cachedType = null; // сбрасываем кэш при изменении паттерна
+
         return $this;
     }
+
     public function getPriority(): int
     {
         return $this->priority;
     }
+
     public function setPriority(int $priority): static
     {
         $this->priority = $priority;
+
         return $this;
     }
+
     public function getProxy(): ?ProxyServer
     {
         return $this->proxy;
     }
+
     public function setProxy(?ProxyServer $proxy): static
     {
         if ($this->proxy === $proxy) {
@@ -82,7 +93,8 @@ class PacRule
 
         return $this;
     }
-    public function getUpdatedAt(): \DateTimeImmutable
+
+    public function getUpdatedAt(): DateTimeImmutable
     {
         return $this->updatedAt;
     }
@@ -91,7 +103,7 @@ class PacRule
     #[ORM\PreUpdate]
     public function touchUpdatedAt(): void
     {
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new DateTimeImmutable();
     }
 
     public function getType(): PatternType
@@ -104,10 +116,10 @@ class PacRule
             (bool) preg_match(
                 '/^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,3}(?:\.\d{1,3}){3}|\d{1,2})$/',
                 $this->pattern,
-                $matches
+                $matches,
             ) => strpos($matches[2], '.') === false ? PatternType::NetCidr : PatternType::NetMask,
-            (bool) preg_match('/[*?]/', $this->pattern) =>  PatternType::Wildcards,
-            ($this->pattern[0] ?? '' === '.') => PatternType::DottedDomain,
+            (bool) preg_match('/[*?]/', $this->pattern) => PatternType::Wildcards,
+            ($this->pattern[0] ?? '') === '.' => PatternType::DottedDomain,
             (bool) preg_match('/^[\w-]/', $this->pattern) => PatternType::Domain,
             default => PatternType::Unknown,
         };

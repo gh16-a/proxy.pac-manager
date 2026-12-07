@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use App\Entity\PacRule;
 use App\Entity\ProxyServer;
-use App\Story\UsersStory;
-use App\Factory\ProxyServerFactory;
 use App\Factory\PacRuleFactory;
+use App\Factory\ProxyServerFactory;
+use App\Story\UsersStory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -19,14 +21,12 @@ class ProxyEditTest extends WebTestCase
     use Factories;
 
     private KernelBrowser $client;
-    private EntityManagerInterface $em;
 
     protected function setUp(): void
     {
         self::ensureKernelShutdown();
 
         $this->client = static::createClient();
-        $this->em = $this->client->getContainer()->get(EntityManagerInterface::class);
     }
 
     public function testEditPageRendersExistingRules(): void
@@ -44,7 +44,7 @@ class ProxyEditTest extends WebTestCase
         $this->assertCount(
             1,
             $patternInputs,
-            'Expected exactly one "pattern" field for an existing rule on the page'
+            'Expected exactly one "pattern" field for an existing rule on the page',
         );
         $this->assertSame('*.corp.example', $patternInputs->first()->attr('value'));
     }
@@ -106,7 +106,7 @@ class ProxyEditTest extends WebTestCase
         $this->assertCount(
             0,
             $em->getRepository(PacRule::class)->findAll(),
-            'Failed asserting that a rule missing from the submitted data was deleted'
+            'Failed asserting that a rule missing from the submitted data was deleted',
         );
     }
 
@@ -131,7 +131,7 @@ class ProxyEditTest extends WebTestCase
         self::assertSame(
             422,
             $this->client->getResponse()->getStatusCode(),
-            'Failed asserting that a request with a foreign Origin is rejected (422) rather than redirecting after saving'
+            'Failed asserting that a request with a foreign Origin is rejected (422) rather than redirecting after saving',
         );
 
         self::ensureKernelShutdown();
@@ -141,7 +141,9 @@ class ProxyEditTest extends WebTestCase
     }
 
     // --- помощники ---
-
+    /**
+     * @param array<int, array{string, int}> $rules
+     */
     private function seedProxy(string $name, string $host, int $port, array $rules, string $type = 'PROXY'): ProxyServer
     {
         /** @var ProxyServer $proxy */
@@ -169,9 +171,12 @@ class ProxyEditTest extends WebTestCase
     private function logInAsAdmin(): void
     {
         UsersStory::load();
-        $this->client->loginUser(UsersStory::getAdmin());
+        $this->client->loginUser($user = UsersStory::getAdmin());
     }
 
+    /**
+     * @param array<string, mixed> $params
+     */
     private function generateUrl(string $route, array $params = []): string
     {
         return static::getContainer()->get('router')->generate($route, $params + ['_locale' => $_ENV['APP_LOCALE']]);

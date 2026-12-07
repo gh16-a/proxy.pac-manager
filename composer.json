@@ -61,7 +61,18 @@
         "auto-scripts": {
             "cache:clear": "symfony-cmd",
             "assets:install %PUBLIC_DIR%": "symfony-cmd"
-        }
+        },
+        "tools-install": [
+            "@composer install --working-dir=tools/php-cs-fixer --no-interaction",
+            "@composer install --working-dir=tools/phpstan --no-interaction"
+        ],
+        "tools-update": [
+            "@composer update --working-dir=tools/php-cs-fixer --no-interaction",
+            "@composer update --working-dir=tools/phpstan --no-interaction"
+        ],
+        "cs-fix": "tools/php-cs-fixer/vendor/bin/php-cs-fixer fix",
+        "cs-check": "tools/php-cs-fixer/vendor/bin/php-cs-fixer fix --dry-run --diff",
+        "phpstan": "tools/phpstan/vendor/bin/phpstan analyse --memory-limit=1G"
     },
     "extra": {
         "symfony": {

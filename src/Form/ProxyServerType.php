@@ -1,18 +1,23 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Form;
 
 use App\Entity\ProxyServer;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
-use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints as Assert;
 
+/**
+ * @extends AbstractType<ProxyServer>
+ */
 class ProxyServerType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
@@ -21,18 +26,18 @@ class ProxyServerType extends AbstractType
             ->add('name', TextType::class, [
                 'label' => 'form.proxy.name',
                 'empty_data' => '',
-                'constraints' => [new Assert\NotBlank(message: 'form.proxy.name.required')]
+                'constraints' => [new Assert\NotBlank(message: 'form.proxy.name.required')],
             ])
             ->add('host', TextType::class, [
                 'label' => 'form.proxy.host',
                 'empty_data' => '',
-                'constraints' => [new Assert\NotBlank(message: 'form.proxy.host.required')]
+                'constraints' => [new Assert\NotBlank(message: 'form.proxy.host.required')],
             ])
             ->add('port', IntegerType::class, [
                 'label' => 'form.proxy.port',
                 'empty_data' => '',
                 'constraints' => [
-                    new Assert\Range(min: 1, max: 65535, notInRangeMessage : 'form.proxy.port.invalid'),
+                    new Assert\Range(min: 1, max: 65535, notInRangeMessage: 'form.proxy.port.invalid'),
                 ],
             ])
             ->add('comment', TextType::class, [
@@ -66,7 +71,6 @@ class ProxyServerType extends AbstractType
         if ($options['add_active']) {
             $builder->add('active', CheckboxType::class, ['label' => 'form.proxy.active', 'required' => false]);
         }
-
     }
 
     public function configureOptions(OptionsResolver $resolver): void

@@ -1,18 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Factory;
 
 use App\Entity\PacRule;
 use App\Entity\ProxyServer;
-use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
+use Zenstruck\Foundry\Persistence\PersistentProxyObjectFactory;
 
 /**
- * @extends PersistentObjectFactory<PacRule>
+ * @extends PersistentProxyObjectFactory<PacRule>
+ *
+ * @method static self new(array<string, mixed> $attributes = [])
  */
-final class PacRuleFactory extends PersistentObjectFactory
+final class PacRuleFactory extends PersistentProxyObjectFactory
 {
-
-
     public static function class(): string
     {
         return PacRule::class;
@@ -37,19 +39,18 @@ final class PacRuleFactory extends PersistentObjectFactory
         return $this->with(['proxy' => $proxy]);
     }
 
-
     public function ipv4(): static
     {
         return $this->with(fn(): array => [
-            'pattern' =>  self::faker()->ipv4(),
+            'pattern' => self::faker()->ipv4(),
         ]);
     }
 
     public function wildCardIpv4(): static
     {
         return $this->with(fn(): array => [
-            'pattern' =>   join('.', self::faker()->shuffleArray(
-                array_merge(array_slice(explode('.', self::faker()->ipv4()), 1), ['*'])
+            'pattern' => join('.', self::faker()->shuffleArray(
+                array_merge(array_slice(explode('.', self::faker()->ipv4()), 1), ['*']),
             )),
         ]);
     }
@@ -57,10 +58,10 @@ final class PacRuleFactory extends PersistentObjectFactory
     public function subnet(): static
     {
         return $this->with(fn(): array => [
-            'pattern' =>  sprintf(
+            'pattern' => sprintf(
                 '%s/%s',
                 self::faker()->ipv4(),
-                long2ip(($cidr = self::faker()->numberBetween(0, 32)) === 0 ? 0 : (-1 << (32 - $cidr)))
+                long2ip(($cidr = self::faker()->numberBetween(0, 32)) === 0 ? 0 : (-1 << (32 - $cidr))),
             ),
         ]);
     }
@@ -68,7 +69,7 @@ final class PacRuleFactory extends PersistentObjectFactory
     public function cidr(): static
     {
         return $this->with(fn(): array => [
-            'pattern' =>  self::faker()->ipv4() . '/' . self::faker()->randomElement([8, 16, 24, 32]),
+            'pattern' => self::faker()->ipv4() . '/' . self::faker()->randomElement([8, 16, 24, 32]),
         ]);
     }
 
@@ -98,7 +99,6 @@ final class PacRuleFactory extends PersistentObjectFactory
 
     private function getRandomPattern(): string
     {
-
         $parts = [self::faker()->unique()->domainName()];
         $domainLen = rand(0, 2);
         while ($domainLen--) {
@@ -113,6 +113,7 @@ final class PacRuleFactory extends PersistentObjectFactory
             '*.',                               // *.example.com
             self::faker()->bothify('node-?.'),  // https://example.com (или с литеральным '?': 'sub-?.' . $domain)
         ]) . $domain;
+
         return $pattern;
     }
 }

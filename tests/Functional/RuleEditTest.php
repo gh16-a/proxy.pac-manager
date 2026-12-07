@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use App\Entity\PacRule;
 use App\Entity\ProxyServer;
-use App\Story\UsersStory;
-use App\Factory\ProxyServerFactory;
 use App\Factory\PacRuleFactory;
+use App\Factory\ProxyServerFactory;
+use App\Story\UsersStory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -85,7 +87,7 @@ class RuleEditTest extends WebTestCase
         $statusCode = $this->client->getResponse()->getStatusCode();
         $this->assertTrue(
             in_array($statusCode, [200, 422], true),
-            "Expected 200 or 422, got {$statusCode}"
+            "Expected 200 or 422, got {$statusCode}",
         );
 
         // ошибка валидации обязана быть видимой пользователю
@@ -93,7 +95,6 @@ class RuleEditTest extends WebTestCase
         $translator->setlocale('en');
         $message = $translator->trans('This value should not be blank.', [], 'validators');
         $this->assertStringContainsString($message, $this->client->getResponse()->getContent());
-
 
         $this->em->clear();
         $reloaded = $this->em->find(PacRule::class, $rule->getId());
@@ -123,10 +124,9 @@ class RuleEditTest extends WebTestCase
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $this->assertNull(
             $em->find(PacRule::class, $rule->getId()),
-            'Failed asserting that the rule is deleted from the database'
+            'Failed asserting that the rule is deleted from the database',
         );
     }
-
 
     public function testDeleteWithoutCsrfIsRejected(): void
     {
@@ -139,7 +139,7 @@ class RuleEditTest extends WebTestCase
         $this->assertResponseRedirects($this->generateUrl('app_rule_index'));
         $this->assertNotNull(
             $this->em->find(PacRule::class, $rule->getId()),
-            'Failed asserting that a rule is not deleted with an invalid CSRF token'
+            'Failed asserting that a rule is not deleted with an invalid CSRF token',
         );
     }
 
@@ -160,9 +160,8 @@ class RuleEditTest extends WebTestCase
             ->withProxy($proxy)
             ->createOne([
                 'pattern' => $pattern,
-                'priority' => $priority
+                'priority' => $priority,
             ]);
-
 
         return $rule;
     }
@@ -174,6 +173,9 @@ class RuleEditTest extends WebTestCase
         $this->client->loginUser(UsersStory::getAdmin());
     }
 
+    /**
+     * @param array<string, mixed> $params
+     */
     private function generateUrl(string $route, array $params = []): string
     {
         return static::getContainer()->get('router')->generate($route, $params + ['_locale' => $_ENV['APP_LOCALE']]);

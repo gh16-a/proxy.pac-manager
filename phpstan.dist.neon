@@ -1,0 +1,28 @@
+parameters:
+    level: 6
+    paths:
+        - src/
+        - tests/
+
+    # Папка для кэша (убираем в var/, чтобы не засорять корень)
+    tmpDir: var/cache/phpstan
+
+    excludePaths:
+        - src/Kernel.php
+        - tests/bootstrap.php
+
+    bootstrapFiles:
+        - vendor/autoload.php
+
+    # Интеграция с контейнером Symfony
+    symfony:
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
+
+    doctrine:
+        objectManagerLoader: tools/phpstan/object-manager.php
+
+    ignoreErrors:
+        -
+            identifier: doctrine.associationType
+            path: src/Entity/PacRule.php
+

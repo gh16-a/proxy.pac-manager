@@ -1,12 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Story;
 
 use App\Entity\User;
 use App\Factory\UserFactory;
-
-use Zenstruck\Foundry\Story;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Zenstruck\Foundry\Story;
 
 final class UsersStory extends Story
 {
@@ -28,7 +29,7 @@ final class UsersStory extends Story
             UserFactory::new([
                 'email' => $this->adminEmail,
                 'password' => $this->adminPassword,
-            ])->asAdmin()->create()
+            ])->asAdmin()->create(),
         );
 
         // 2. Создаём 5 обычных тестовых пользователей со случайными email через Faker
@@ -39,12 +40,15 @@ final class UsersStory extends Story
     {
         /** @var User $user */
         $user = self::get(self::ADMIN);
+
         return $user;
     }
+
     public static function getRandomUser(): User
     {
         /** @var User $user */
         $user = self::getRandom(self::USERS_POOL);
+
         return $user;
     }
 }

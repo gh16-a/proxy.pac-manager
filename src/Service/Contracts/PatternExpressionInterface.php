@@ -9,7 +9,7 @@ use App\Enum\PatternType;
 interface PatternExpressionInterface
 {
     /**
-     * генерация шаблона строки условия
+     * генерация шаблона строки условия.
      */
     public function transform(string $pattern, PatternType $type): string;
 }

@@ -1,18 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Command;
 
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\Component\Translation\LocaleSwitcher;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[AsCommand(
     name: 'app:create-admin',
@@ -60,9 +62,9 @@ class CreateAdminCommand extends Command
         $user = $this->em->getRepository(User::class)->findOneBy(['email' => $email]);
 
         if ($user) {
-
             if (!$input->getOption('force')) {
                 $output->writeln('<error>' . $this->translator->trans('command.create_admin.use_force_option') . '</error>');
+
                 return Command::FAILURE;
             }
 
