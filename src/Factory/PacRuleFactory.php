@@ -20,7 +20,7 @@ final class PacRuleFactory extends PersistentObjectFactory
 
     protected function defaults(): array|callable
     {
-        return [
+        return fn(): array => [
             'pattern' => $this->getRandomPattern(),
             'priority' => self::faker()->unique()->numberBetween(0, 10000),
             'proxy' => ProxyServerFactory::new(),
@@ -40,26 +40,34 @@ final class PacRuleFactory extends PersistentObjectFactory
 
     public function ipv4(): static
     {
-        return $this->with([
+        return $this->with(fn(): array => [
             'pattern' =>  self::faker()->ipv4(),
+        ]);
+    }
+
+    public function wildCardIpv4(): static
+    {
+        return $this->with(fn(): array => [
+            'pattern' =>   join('.', self::faker()->shuffleArray(
+                array_merge(array_slice(explode('.', self::faker()->ipv4()), 1), ['*'])
+            )),
         ]);
     }
 
     public function subnet(): static
     {
-        return $this->with([
+        return $this->with(fn(): array => [
             'pattern' =>  sprintf(
-                '%d.%d.%d.0/24',
-                self::faker()->numberBetween(1, 223),
-                self::faker()->numberBetween(0, 255),
-                self::faker()->numberBetween(0, 255)
+                '%s/%s',
+                self::faker()->ipv4(),
+                long2ip(($cidr = self::faker()->numberBetween(0, 32)) === 0 ? 0 : (-1 << (32 - $cidr)))
             ),
         ]);
     }
 
     public function cidr(): static
     {
-        return $this->with([
+        return $this->with(fn(): array => [
             'pattern' =>  self::faker()->ipv4() . '/' . self::faker()->randomElement([8, 16, 24, 32]),
         ]);
     }
@@ -67,7 +75,7 @@ final class PacRuleFactory extends PersistentObjectFactory
     // *.example.com
     public function wildcardSubdomain(): static
     {
-        return $this->with([
+        return $this->with(fn(): array => [
             'pattern' => '*.' . self::faker()->unique()->domainName(),
         ]);
     }
@@ -75,7 +83,7 @@ final class PacRuleFactory extends PersistentObjectFactory
     // .example.com
     public function leadingDot(): static
     {
-        return $this->with([
+        return $this->with(fn(): array => [
             'pattern' => '.' . self::faker()->unique()->domainName(),
         ]);
     }
@@ -83,7 +91,7 @@ final class PacRuleFactory extends PersistentObjectFactory
     // mask-?.example.com (литеральный символ маски '?')
     public function singleCharMask(): static
     {
-        return $this->with([
+        return $this->with(fn(): array => [
             'pattern' => self::faker()->lexify('host-?') . '.' . self::faker()->unique()->domainName(),
         ]);
     }

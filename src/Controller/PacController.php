@@ -2,7 +2,7 @@
 
 namespace App\Controller;
 
-use App\Service\PacGenerator;
+use App\Contracts\PacGeneratorInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -13,7 +13,7 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 class PacController
 {
     public function __construct(
-        private PacGenerator $generator,
+        private PacGeneratorInterface $generator,
         #[\Symfony\Component\DependencyInjection\Attribute\Autowire(param: 'app.pac_token')]
         private string $pacToken,
     ) {

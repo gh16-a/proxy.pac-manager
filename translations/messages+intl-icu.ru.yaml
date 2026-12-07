@@ -139,3 +139,11 @@ pac:
       invalid_host: 'Некорректный хост. Введите домен (example.com) или IP-адрес (192.168.1.1).'
       pac_unavailable: 'PAC-файл недоступен. Проверьте, что файл сгенерирован и доступен по URL.'
       no_function: 'Файл не выглядит как PAC: не найдена функция FindProxyForURL.'
+
+pattern_type:
+    unknown: 'Не определён'
+    net_mask: 'Маска подсети (255.255.255.0)'
+    net_cidr: 'CIDR (/24)'
+    wildcards: 'Маска с подстановками (*?)'
+    domain : 'Домен'
+    dottedDomain: 'Домен и поддомены'

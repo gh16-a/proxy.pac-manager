@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
+use App\Enum\PatternType;
 
 #[ORM\Entity]
 class PacRule
@@ -28,6 +29,8 @@ class PacRule
     #[ORM\Column(type: 'datetime_immutable', options: ['default' => 'CURRENT_TIMESTAMP'])]
     private \DateTimeImmutable $updatedAt;
 
+    private ?PatternType $cachedType = null;
+
     public function __construct()
     {
         $this->touchUpdatedAt();
@@ -44,6 +47,7 @@ class PacRule
     public function setPattern(string $pattern): static
     {
         $this->pattern = trim($pattern);
+        $this->cachedType = null; // сбрасываем кэш при изменении паттерна
         return $this;
     }
     public function getPriority(): int
@@ -88,5 +92,24 @@ class PacRule
     public function touchUpdatedAt(): void
     {
         $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    public function getType(): PatternType
+    {
+        if ($this->cachedType !== null) {
+            return $this->cachedType;
+        }
+
+        return $this->cachedType = match (true) {
+            (bool) preg_match(
+                '/^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,3}(?:\.\d{1,3}){3}|\d{1,2})$/',
+                $this->pattern,
+                $matches
+            ) => strpos($matches[2], '.') === false ? PatternType::NetCidr : PatternType::NetMask,
+            (bool) preg_match('/[*?]/', $this->pattern) =>  PatternType::Wildcards,
+            ($this->pattern[0] ?? '' === '.') => PatternType::DottedDomain,
+            (bool) preg_match('/^[\w-]/', $this->pattern) => PatternType::Domain,
+            default => PatternType::Unknown,
+        };
     }
 }
