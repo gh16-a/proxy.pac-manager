@@ -39,7 +39,7 @@ PAC file.
 
 # Project Management via Makefile
 
-This repository includes a self-documenting, bilingual `Makefile` to streamline environment bootstrapping, Docker container management, Symfony Console, Doctrine migrations, multi-DBMS backups, test suites, and custom application commands.
+This repository includes a self-documenting, bilingual [`Makefile`](./docs/make/README.en.md) to streamline environment bootstrapping, Docker container management, Symfony Console, Doctrine migrations, multi-DBMS backups, test suites, and custom application commands.
 
 > **Compatibility:** Tested and verified on **macOS** (including built-in GNU Make 3.81) and **Linux** (GNU Make 4.x).
 
@@ -189,6 +189,7 @@ make help MAKE_LANG=en
 * `make ps` — List running containers.
 * `make logs` — Follow container logs.
 * `make shell` — Open an interactive `sh` session inside the PHP container.
+* `make php` — [Run](./docs/make/php.en.md) PHP inside the PHP container.
 
 ### Symfony & Database
 * `make sf` — Run any `bin/console` command.
@@ -204,6 +205,7 @@ make help MAKE_LANG=en
 * `make db-restore` — Restore database from the latest or specified backup file.
 
 ### Tests & Code Quality
+* `make ti` — Run PHPUnit tests in an interactive loop.
 * `make tests` — Run PHPUnit (recreates the test DB beforehand if `TESTS_DB_RECREATE=1`).
 * `make tests-dox` — Run PHPUnit with `--testdox` output.
 * `make stan` — Run PHPStan static analysis.

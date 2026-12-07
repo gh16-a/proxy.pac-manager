@@ -23,6 +23,7 @@ DESC_RESTART          = Restart containers
 DESC_PS               = Show status of running containers
 DESC_LOGS             = Show logs (make logs nginx or make logs ARGS="--tail=100")
 DESC_SHELL            = Enter sh shell inside PHP container
+DESC_PHP              = Run PHP inside the Docker container
 DESC_SF               = Run Symfony Console command (make sf debug:router)
 DESC_CC               = Clear Symfony cache (make cc ARGS="--env=prod")
 DESC_COMPOSER         = Run Composer command (make composer ARGS="require ...")
@@ -32,6 +33,7 @@ DESC_DIFF             = Generate a new migration from Entity changes
 DESC_STATUS           = Show database migration status
 DESC_FIXTURES         = Load database fixtures (forbidden in prod)
 DESC_DB_RESET         = Drop, recreate database and load fixtures (with confirmation)
+DESC_TI               = Interactive PHPUnit test runner (make ti [file] [method])
 DESC_TESTS            = Run PHPUnit (make tests UserTest or make tests ARGS="--filter UserTest")
 DESC_TESTS_DOX        = Run PHPUnit with verbose output (--testdox)
 DESC_STAN             = Run PHPStan static analysis
