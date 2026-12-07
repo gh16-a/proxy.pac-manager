@@ -23,6 +23,7 @@ DESC_RESTART          = Перезапустить контейнеры
 DESC_PS               = Показать статус запущенных контейнеров
 DESC_LOGS             = Показать логи (make logs nginx или make logs ARGS="--tail=100")
 DESC_SHELL            = Войти в sh внутри PHP-контейнера
+DESC_PHP              = Запуск PHP внутри Docker-контейнера
 DESC_SF               = Выполнить команду Symfony Console (make sf debug:router)
 DESC_CC               = Очистить кэш Symfony (make cc ARGS="--env=prod")
 DESC_COMPOSER         = Выполнить команду Composer (make composer ARGS="require ...")
@@ -32,6 +33,7 @@ DESC_DIFF             = Сгенерировать новую миграцию �
 DESC_STATUS           = Состояние миграций БД
 DESC_FIXTURES         = Загрузить фикстуры в БД (только не в prod)
 DESC_DB_RESET         = Полностью пересоздать БД и залить фикстуры (с подтверждением)
+DESC_TI               = Интерактивный запуск тестов (make ti [файл] [метод])
 DESC_TESTS            = Запустить PHPUnit (make tests UserTest или make tests ARGS="--filter UserTest")
 DESC_TESTS_DOX        = Запустить PHPUnit с подробным выводом (--testdox)
 DESC_STAN             = Запустить статический анализ PHPStan

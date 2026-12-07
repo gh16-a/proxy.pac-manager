@@ -51,16 +51,16 @@ MAKE_LANG ?= $(if $(findstring ru,$(LANG)),ru,en)
 export
 
 # === Flexible arguments passing (ARGS or positional via MAKECMDGOALS) ===
-ARG_TARGETS := sf logs tests composer
+ARG_TARGETS := sf logs tests composer php ti
 ARG_TARGETS += app-admin-create app-pac-generate
 ARG_TARGETS += db-restore
 
 ifneq ($(filter $(firstword $(MAKECMDGOALS)),$(ARG_TARGETS)),)
-  ifeq ($(ARGS),)
-    ARGS := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
-    COLON := :
-    ESC_COLON := \:
-    $(foreach arg,$(ARGS),$(eval $(subst $(COLON),$(ESC_COLON),$(arg)): ; @:))
+  ARGS := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
+  export ARGS
+  ifneq ($(ARGS),)
+    %:
+	@:
   endif
 endif
 
@@ -180,6 +180,13 @@ logs: ## $(DESC_LOGS)
 .PHONY: shell
 shell: ## $(DESC_SHELL)
 	$(EXEC) sh
+
+
+
+
+.PHONY: php
+php: ## $(DESC_PHP)
+	@$(EXEC) php $$ARGS
 
 # --- $(SEC_SYMFONY) ---
 
@@ -374,6 +381,11 @@ print-local-%:
 	@echo '$* = $($*)'
 
 # --- $(SEC_QA) ---
+
+.PHONY: ti
+ti: ## $(DESC_TI)
+#	@echo "DEBUG MAKE ARGS: [$(ARGS)]"
+	sh tests/interactive.sh $(ARGS)
 
 .PHONY: tests-db-drop
 tests-db-drop: guard-test-env guard-running
