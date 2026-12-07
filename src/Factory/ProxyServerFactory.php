@@ -19,7 +19,7 @@ final class ProxyServerFactory extends PersistentObjectFactory
 
     protected function defaults(): array|callable
     {
-        return [
+        return fn(): array => [
             'name' => self::faker()->unique()->safeColorName(),
             'host' => self::faker()->unique()->domainName(),
             'port' => self::faker()->unique()->numberBetween(1000, 4000),

@@ -5,7 +5,7 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Service\PacGenerator;
+use App\Contracts\PacGeneratorInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -23,7 +23,7 @@ use Symfony\Component\Translation\LocaleSwitcher;
 final class PacGenerateCommand extends Command
 {
     public function __construct(
-        private readonly PacGenerator $generator,
+        private readonly PacGeneratorInterface $generator,
         private readonly TranslatorInterface $translator,
         private readonly LocaleSwitcher $localeSwitcher,
         #[Autowire(param: 'kernel.project_dir')]

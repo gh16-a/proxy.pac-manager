@@ -141,3 +141,11 @@ pac:
       invalid_host: 'Invalid host. Please enter a domain (example.com) or an IPv4 address (192.168.1.1).'
       pac_unavailable: 'PAC file is unavailable. Please ensure the file has been generated and is accessible at the URL.'
       no_function: 'The file does not appear to be a valid PAC: the FindProxyForURL function was not found.'
+
+pattern_type:
+    unknown: 'Unknown'
+    net_mask: 'Subnet mask (255.255.255.0)'
+    net_cidr: 'CIDR (/24)'
+    wildcards: 'Wildcards (*?)'
+    domain: 'Exactly domain'
+    dottedDomain: 'Domain and subdomains'

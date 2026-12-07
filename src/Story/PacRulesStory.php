@@ -26,12 +26,12 @@ final class PacRulesStory extends Story
         $this->addToPool(self::POOL, PacRuleFactory::new()->ipv4()->createMany(2, [
             'proxy' => $proxy,
         ]));
-        $this->addToPool(self::POOL, PacRuleFactory::new()->subnet()->createMany(2, [
-            'proxy' => $proxy,
-        ]));
-        $this->addToPool(self::POOL, PacRuleFactory::new()->cidr()->createMany(2, [
-            'proxy' => $proxy,
-        ]));
+        // $this->addToPool(self::POOL, PacRuleFactory::new()->subnet()->createMany(2, [
+        //     'proxy' => $proxy,
+        // ]));
+        // $this->addToPool(self::POOL, PacRuleFactory::new()->cidr()->createMany(2, [
+        //     'proxy' => $proxy,
+        // ]));
 
         $this->addToPool(self::POOL, PacRuleFactory::createMany(3, [
             'proxy' => ProxyServerFactory::new()->active()->createOne(),
