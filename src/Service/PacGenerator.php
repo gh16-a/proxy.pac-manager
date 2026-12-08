@@ -1,46 +1,102 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
+use App\Contracts\PacGeneratorInterface;
 use App\Entity\PacRule;
+use App\Enum\PatternType;
+use App\Service\Contracts\PatternExpressionInterface;
+use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
-class PacGenerator
+class PacGenerator implements PacGeneratorInterface
 {
-    public function __construct(private EntityManagerInterface $em) {}
+    private string $defaultTarget = 'DIRECT';
+
+    public function __construct(
+        private EntityManagerInterface $em,
+        private VersionService $vs,
+        private TranslatorInterface $translator,
+        private readonly PatternExpressionInterface $patternExpression,
+        #[Autowire(param: 'app.pac.filename')]
+        private readonly string $pacFilename = 'proxy.pac',
+    ) {}
 
     public function generate(): string
     {
         $rules = $this->em->getRepository(PacRule::class)
             ->findBy([], ['priority' => 'ASC', 'id' => 'ASC']);
 
-        $body = [];
-        foreach ($rules as $rule) {
+        /**
+         * Группы правил.
+         *
+         * Формат: `[тип => [ [pattern => [proxyString, ...]] ]]`, где:
+         * - тип: одно из значений {@see PatternType}
+         * - pattern: {@see PacRule::$pattern}
+         * - proxyString: результат {@see \App\Entity\ProxyServer::getProxyString()}
+         *
+         * Пример 1: `['net_cidr' => [
+         *                  [proxy.chain.where.rule' => ['proxy host1:1234', 'proxy host2:4321']], ] ]`
+         *
+         * Пример 2: `['net_cidr' => [
+         *                  ['same.where.rule' => ['proxy host1:1234']],
+         *                  ['same.where.rule' => ['proxy host2:4321']], ] ]`
+         *
+         * @var array<string, array<int, array<string, string[]>>>
+         */
+        $patternGroups = [];
+        while ($rule = array_shift($rules)) {
             $proxy = $rule->getProxy();
+
             if (!$proxy || !$proxy->isActive()) {
                 continue;
             }
-
-            $body[] = sprintf(
-                '        if (matchDomain(host, %s)) { return %s; }',
-                json_encode($rule->getPattern(), JSON_UNESCAPED_SLASHES),
-                json_encode($proxy->getProxyString(), JSON_UNESCAPED_SLASHES)
-            );
+            // в текущей реализации прокси для одинаковых шаблонов объединяются в одном условии и для него создается цепочка прокси
+            $patternGroups[$rule->getType()->value]['fake_group_of_' . $rule->getPattern()][$rule->getPattern()][] = $proxy->getProxyString();
         }
 
-        $now = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format(DATE_ATOM);
+        // ключи PatternType::NetCidr, PatternType::NetMask перемещаем в конец списка (для js проверок после dnsResolve(host))
+        $patternGroups = (static fn(array $patternGroups, array $filterType): array => array_diff_key($patternGroups, $filterType) + array_intersect_key($patternGroups, $filterType))($patternGroups, [
+            PatternType::NetCidr->value => [],
+            PatternType::NetMask->value => [],
+        ]);
+
+        $isInNetIsAddedJsScript = false;
+        $body = [];
+
+        foreach ($patternGroups as $groupType => $patterns) {
+            if (
+                !$isInNetIsAddedJsScript
+                && in_array(PatternType::from($groupType), [PatternType::NetCidr, PatternType::NetMask], true)
+            ) {
+                // once adding script when catched type
+                $isInNetIsAddedJsScript = true;
+                $body[] = $this->getIsInNetJsScript();
+            }
+
+            foreach ($patterns as $patternData) {
+                foreach ($patternData as $pattern => $proxyStrings) {
+                    $body[] = sprintf(
+                        '    if (%s) { return %s; }',
+                        $this->patternExpression->transform($pattern, PatternType::from($groupType)),
+                        // цепочка прокси
+                        json_encode(join('; ', $proxyStrings), JSON_UNESCAPED_SLASHES),
+                    );
+                }
+            }
+            unset($patternGroups[$groupType]);
+        }
+        unset($patternGroups);
+
+        $lastModified = $this->lastModified()?->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM) ?? '-';
 
         return implode("\n", [
-            '// proxy.pac — сгенерировано PAC Manager ' . $now,
-            'function matchDomain(host, domain) {',
-            '    if (!domain) return false;',
-            '    if (domain.indexOf("*") !== -1) {',
-            '        var re = new RegExp("^" + domain.replace(/[.+?^${}()|[\\]\\\\]/g, "\\\\$&").replace(/\\*/g, "[^.]*") + "$", "i");',
-            '        return re.test(host);',
-            '    }',
-            '    return host === domain || host.slice(-domain.length - 1) === "." + domain;',
-            '}',
-            '',
+            "// {$this->pacFilename}" . ' — ' . $this->translator->trans('pac_file.changed_by') . " $lastModified",
             'function FindProxyForURL(url, host) {',
             '    host = (host || "").toLowerCase();',
             '    if (isPlainHostName(host) ||',
@@ -61,8 +117,67 @@ class PacGenerator
             '',
             implode("\n", $body),
             '',
-            '    return "DIRECT";',
+            "    return \"{$this->defaultTarget}\";",
             '}',
         ]);
+    }
+
+    /**
+     * дата последнего изменения списка прокси или правил.
+     */
+    public function lastModified(): ?DateTimeImmutable
+    {
+        $ruleDate = $this->em->createQuery(
+            'SELECT MAX(r.updatedAt) FROM App\Entity\PacRule r',
+        )->getSingleScalarResult();
+
+        $proxyDate = $this->em->createQuery(
+            'SELECT MAX(p.updatedAt) FROM App\Entity\ProxyServer p',
+        )->getSingleScalarResult();
+
+        $dates = array_filter([$ruleDate, $proxyDate]);
+
+        return $dates === [] ? null : new DateTimeImmutable(max($dates));
+    }
+
+    public function getVersion(): string
+    {
+        return $this->vs->getVersion();
+    }
+
+    private function getIsInNetJsScript(): string
+    {
+        return <<<js
+
+    var originalDnsResolve = dnsResolve;
+    dnsResolve = (function () {
+        var _cache = {};
+        return function (host) {
+            if (!host) return null;
+            if (Object.prototype.hasOwnProperty.call(_cache, host)) {
+                return _cache[host];
+            }
+            var ip = originalDnsResolve(host);
+            _cache[host] = ip || "";
+            return _cache[host];
+        };
+    })();
+
+    function resolveIp(host) {
+        var ipRegex = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+        return ipRegex.test(host) ? host : dnsResolve(host));
+    }
+    var resolvedIp = resolveIp(host);
+      // DNS не ответил, проверять ip адреса нет смысла
+    if (!resolvedIp) {
+        return "{$this->defaultTarget}";
+    }
+
+    var originalIsInNet = isInNet;
+    function isInNet(host, pattern, mask) {
+        return resolvedIp && originalIsInNet(resolvedIp, pattern, mask);
+    }
+
+js;
     }
 }

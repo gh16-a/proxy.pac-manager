@@ -1,29 +1,29 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Entity\PacRule;
-use App\Entity\ProxyServer;
+use App\Form\PacImportType;
+use App\Form\PacRuleType;
 use App\Service\PacFileParser;
 use App\Service\PacImporter;
-use App\Form\PacImportType;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\Extension\Core\Type\IntegerType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Component\Validator\Constraints as Assert;
+
+use function Symfony\Component\Translation\t;
 
 #[IsGranted('ROLE_USER')]
 class PacRuleController extends AbstractController
 {
-    public function __construct(private EntityManagerInterface $em)
-    {
-    }
+    public function __construct(private EntityManagerInterface $em) {}
 
     #[Route('/rules', name: 'app_rule_index')]
     public function index(Request $request): Response
@@ -35,7 +35,7 @@ class PacRuleController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $this->em->persist($rule);
             $this->em->flush();
-            $this->addFlash('success', 'Правило добавлено.');
+            $this->addFlash('success', 'flash.rule_added');
 
             return $this->redirectToRoute('app_rule_index');
         }
@@ -54,7 +54,7 @@ class PacRuleController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $this->em->flush();
-            $this->addFlash('success', 'Правило обновлено.');
+            $this->addFlash('success', 'flash.rule_updated');
 
             return $this->redirectToRoute('app_rule_index');
         }
@@ -71,14 +71,14 @@ class PacRuleController extends AbstractController
         if ($this->isCsrfTokenValid('delete_rule_' . $rule->getId(), (string) $request->request->get('_token'))) {
             $this->em->remove($rule);
             $this->em->flush();
-            $this->addFlash('success', 'Правило удалено.');
+            $this->addFlash('success', 'flash.rule_deleted');
         }
 
         return $this->redirectToRoute('app_rule_index');
     }
 
     // в существующем контроллере (например, RuleController или PacController)
-    #[Route('/pac/import', name: 'pac_import', methods: ['GET', 'POST'])]
+    #[Route('/pac/import', name: 'app_pac_import', methods: ['GET', 'POST'])]
     public function import(Request $request, PacFileParser $parser, PacImporter $importer): Response
     {
         $form = $this->createForm(PacImportType::class);
@@ -89,49 +89,39 @@ class PacRuleController extends AbstractController
 
             try {
                 $result = $parser->parse($content);
-            } catch (\InvalidArgumentException $e) {
+            } catch (InvalidArgumentException $e) {
                 $this->addFlash('error', $e->getMessage());
-                return $this->redirectToRoute('pac_import');
+
+                return $this->redirectToRoute('app_pac_import');
             }
 
             if (!$result->hasProxies()) {
-                $this->addFlash('error', 'В файле нет прокси — импортировать нечего.');
-                return $this->redirectToRoute('pac_import');
+                $this->addFlash('error', 'flash.import_file_empty');
+
+                return $this->redirectToRoute('app_pac_import');
             }
 
             $stats = $importer->import($result);
-            $this->addFlash('success', sprintf(
-                'Импортировано: новых прокси — %d, добавлено правил — %d, пропущено дубликатов — %d.',
-                $stats['proxiesCreated'],
-                $stats['rulesAdded'],
-                $stats['rulesSkipped']
-            ));
+            $this->addFlash(
+                'success',
+                t('flash.import_stats', [
+                    '%proxies%' => $stats['proxiesCreated'],
+                    '%rules%' => $stats['rulesAdded'],
+                    '%duplicates%' => $stats['rulesSkipped'],
+                ]),
+            );
+
             return $this->redirectToRoute('app_rule_index');
         }
 
         return $this->render('pac/import.html.twig', ['form' => $form]);
     }
 
-    private function createRuleForm(PacRule $rule): \Symfony\Component\Form\FormInterface
+    /**
+     * @return FormInterface<PacRule>
+     */
+    private function createRuleForm(PacRule $rule): FormInterface
     {
-        return $this->createFormBuilder($rule, ['attr' => ['class' => 'row gx-2 gy-2 align-items-end']])
-            ->add('pattern', TextType::class, [
-                'label' => 'Домен / шаблон',
-                'attr' => ['placeholder' => 'например, *.example.com'],
-                'empty_data' => '',
-                'constraints' => [new Assert\NotBlank()],
-            ])
-            ->add('proxy', EntityType::class, [
-                'class' => ProxyServer::class,
-                'choice_label' => fn(ProxyServer $p) => sprintf('%s (%s)', $p->getName(), $p->getProxyString()),
-                'label' => 'Прокси',
-                'placeholder' => '— выберите —',
-                'constraints' => [new Assert\NotBlank()],
-            ])
-            ->add('priority', IntegerType::class, [
-                'label' => 'Приоритет',
-                'data' => $rule->getPriority() ?: 100,
-            ])
-            ->getForm();
+        return $this->createForm(PacRuleType::class, $rule, ['add_proxy' => true]);
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
 use App\Entity\PacRule;
@@ -8,9 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 
 class PacImporter
 {
-    public function __construct(private EntityManagerInterface $em)
-    {
-    }
+    public function __construct(private EntityManagerInterface $em) {}
 
     /**
      * @return array{proxiesCreated: int, rulesAdded: int, rulesSkipped: int}
@@ -23,6 +23,7 @@ class PacImporter
 
         // индекс существующих прокси host:port => entity
         $existing = [];
+
         foreach ($this->em->getRepository(ProxyServer::class)->findAll() as $p) {
             $existing[$p->getScheme() . '-' . $p->getHost() . ':' . $p->getPort()] = $p;
         }
@@ -30,6 +31,7 @@ class PacImporter
         // при создании новых прокси
         foreach ($result->proxies as ['host' => $host, 'port' => $port, 'scheme' => $scheme]) {
             $key = $scheme . '-' . $host . ':' . $port;
+
             if (isset($existing[$key])) {
                 continue;
             }
@@ -45,10 +47,10 @@ class PacImporter
         }
 
         // следующий приоритет после максимума среди существующих правил
-        $maxPriority = (int) ($this->em->createQueryBuilder()
+        $maxPriority = (int) $this->em->createQueryBuilder()
             ->select('COALESCE(MAX(r.priority), 0)')
             ->from(PacRule::class, 'r')
-            ->getQuery()->getSingleScalarResult());
+            ->getQuery()->getSingleScalarResult();
 
         foreach ($result->rules as ['pattern' => $pattern, 'host' => $host, 'port' => $port, 'scheme' => $scheme]) {
             $proxy = $existing[$scheme . '-' . $host . ':' . $port];
@@ -58,6 +60,7 @@ class PacImporter
                 'pattern' => $pattern,
                 'proxy' => $proxy,
             ]);
+
             if ($dup !== null) {
                 $rulesSkipped++;
                 continue;

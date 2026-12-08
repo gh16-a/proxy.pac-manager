@@ -1,39 +1,34 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Entity\ProxyServer;
 use App\Form\ProxyServerType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
-use Symfony\Component\Form\Extension\Core\Type\IntegerType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
-use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Component\Validator\Constraints as Assert;
 
 #[IsGranted('ROLE_USER')]
 class ProxyServerController extends AbstractController
 {
-    public function __construct(private EntityManagerInterface $em)
-    {
-    }
+    public function __construct(private EntityManagerInterface $em) {}
 
     #[Route('/proxies', name: 'app_proxy_index')]
     public function index(Request $request): Response
     {
         $proxy = new ProxyServer();
-        $form = $this->createProxyForm($proxy);
+        $form = $this->createForm(ProxyServerType::class, $proxy, ['add_active' => true]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $this->em->persist($proxy);
             $this->em->flush();
-            $this->addFlash('success', 'Прокси добавлен.');
+            $this->addFlash('success', 'flash.proxy_added');
 
             return $this->redirectToRoute('app_proxy_index');
         }
@@ -52,7 +47,8 @@ class ProxyServerController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $this->em->flush();
-            $this->addFlash('success', 'Прокси и домены сохранены.');
+            $this->addFlash('success', 'flash.proxy_saved');
+
             return $this->redirectToRoute('app_proxy_edit', ['id' => $proxy->getId()]);
         }
 
@@ -68,7 +64,7 @@ class ProxyServerController extends AbstractController
         if ($this->isCsrfTokenValid('delete_proxy_' . $proxy->getId(), (string) $request->request->get('_token'))) {
             $this->em->remove($proxy);
             $this->em->flush();
-            $this->addFlash('success', 'Прокси удалён вместе со связанными правилами.');
+            $this->addFlash('success', 'flash.proxy_deleted');
         }
 
         return $this->redirectToRoute('app_proxy_index');
@@ -83,37 +79,5 @@ class ProxyServerController extends AbstractController
         }
 
         return $this->redirectToRoute('app_proxy_index');
-    }
-
-    private function createProxyForm(ProxyServer $proxy): \Symfony\Component\Form\FormInterface
-    {
-        return $this->createFormBuilder($proxy, ['attr' => ['class' => 'row gx-2 gy-2 align-items-end']])
-            ->add('name', TextType::class, [
-                'label' => 'Название',
-                'constraints' => [new Assert\NotBlank()],
-            ])
-            ->add('host', TextType::class, [
-                'label' => 'Хост / IP',
-                'constraints' => [new Assert\NotBlank()],
-            ])
-            ->add('port', IntegerType::class, [
-                'label' => 'Порт',
-                'constraints' => [new Assert\Range(['min' => 1, 'max' => 65535])],
-            ])
-            ->add('comment', TextType::class, ['label' => 'Комментарий', 'required' => false])
-            ->add('active', CheckboxType::class, ['label' => 'Активен', 'required' => false])
-            ->add('scheme', ChoiceType::class, [
-                'label' => 'Тип прокси',
-                'choices' => [
-                    'HTTP (PROXY)' => 'PROXY',
-                    'HTTPS' => 'HTTPS',
-                    'SOCKS4' => 'SOCKS',
-                    'SOCKS5' => 'SOCKS5',
-                ],
-                'attr' => ['class' => 'form-select'],
-                'empty_data' => 'PROXY',
-                'constraints' => [new Assert\Choice(['PROXY', 'HTTPS', 'SOCKS', 'SOCKS5'])],
-            ])
-            ->getForm();
     }
 }

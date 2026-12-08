@@ -6,7 +6,38 @@ services:
     App\:
         resource: '../src/'
         exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Story/'
+            - '../src/Factory/'
             - '../src/Entity/'
             - '../src/Kernel.php'
+    App\Service\VersionService:
+        arguments:
+            $version: '%env(string:APP_VERSION)%'
 parameters:
     app.pac_token: '%env(PAC_TOKEN)%'
+    app.pac.filename: '%env(string:PAC_FILENAME)%'
+
+when@dev:
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+
+        App\Factory\:
+            resource: '../src/Factory/'
+
+        App\Story\:
+            resource: '../src/Story/'
+
+when@test:
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+
+        App\Factory\:
+            resource: '../src/Factory/'
+
+        App\Story\:
+            resource: '../src/Story/'

@@ -1,0 +1,11 @@
+page:
+  import_file:
+    select_file: 'Select a proxy.pac file'
+form:
+  proxy:
+    host:
+      required: 'Host is required.'
+    port:
+      invalid: 'Port must be between 1 and 65535.'
+    comment:
+      too_long: 'Comment must not exceed 255 characters.'

@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
-use Doctrine\Common\Collections\Collection;
+use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
@@ -31,54 +34,84 @@ class ProxyServer
     #[ORM\Column(type: 'string', length: 16, options: ['default' => 'PROXY'])]
     private string $scheme = 'PROXY';
 
+    /**
+     * @var Collection<int, PacRule>
+     */
+    #[ORM\OneToMany(targetEntity: PacRule::class, mappedBy: 'proxy', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['priority' => 'ASC'])]
+    private Collection $rules;
+
+    #[ORM\Column(type: 'datetime_immutable', options: ['default' => 'CURRENT_TIMESTAMP'])]
+    private DateTimeImmutable $updatedAt;
+
+    public function __construct()
+    {
+        $this->rules = new ArrayCollection();
+        $this->touchUpdatedAt();
+    }
 
     public function getId(): ?int
     {
         return $this->id;
     }
+
     public function getName(): string
     {
         return $this->name;
     }
+
     public function setName(string $name): static
     {
         $this->name = $name;
+
         return $this;
     }
+
     public function getHost(): string
     {
         return $this->host;
     }
+
     public function setHost(string $host): static
     {
         $this->host = trim($host);
+
         return $this;
     }
+
     public function getPort(): int
     {
         return $this->port;
     }
+
     public function setPort(int $port): static
     {
         $this->port = $port;
+
         return $this;
     }
+
     public function isActive(): bool
     {
         return $this->active;
     }
+
     public function setActive(bool $active): static
     {
         $this->active = $active;
+
         return $this;
     }
+
     public function getComment(): ?string
     {
         return $this->comment;
     }
+
     public function setComment(?string $comment): static
     {
         $this->comment = $comment;
+
         return $this;
     }
 
@@ -95,16 +128,8 @@ class ProxyServer
     public function setScheme(string $scheme): self
     {
         $this->scheme = $scheme;
+
         return $this;
-    }
-
-    #[ORM\OneToMany(targetEntity: PacRule::class, mappedBy: 'proxy', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['priority' => 'ASC'])]
-    private Collection $rules;
-
-    public function __construct()
-    {
-        $this->rules = new ArrayCollection();
     }
 
     /** @return Collection<int, PacRule> */
@@ -115,11 +140,17 @@ class ProxyServer
 
     public function addRule(PacRule $rule): static
     {
-        if (!$this->rules->contains($rule)) {
+        if (!$this->hasRules($rule)) {
             $this->rules->add($rule);
             $rule->setProxy($this);
         }
+
         return $this;
+    }
+
+    public function hasRules(PacRule $rule): bool
+    {
+        return $this->rules->contains($rule);
     }
 
     public function removeRule(PacRule $rule): static
@@ -129,7 +160,19 @@ class ProxyServer
                 $rule->setProxy(null);
             }
         }
+
         return $this;
     }
 
+    public function getUpdatedAt(): DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+
+    #[ORM\PrePersist]
+    #[ORM\PreUpdate]
+    public function touchUpdatedAt(): void
+    {
+        $this->updatedAt = new DateTimeImmutable();
+    }
 }
