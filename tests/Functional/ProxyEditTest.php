@@ -1,29 +1,32 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use App\Entity\PacRule;
 use App\Entity\ProxyServer;
-use App\Entity\User;
+use App\Factory\PacRuleFactory;
+use App\Factory\ProxyServerFactory;
+use App\Story\UsersStory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Zenstruck\Foundry\Test\Factories;
+use Zenstruck\Foundry\Test\ResetDatabase;
 
 class ProxyEditTest extends WebTestCase
 {
+    use ResetDatabase;
+    use Factories;
+
     private KernelBrowser $client;
-    private EntityManagerInterface $em;
 
     protected function setUp(): void
     {
         self::ensureKernelShutdown();
 
         $this->client = static::createClient();
-        $this->em = $this->client->getContainer()->get(EntityManagerInterface::class);
-
-        $this->em->createQuery('DELETE FROM App\Entity\PacRule')->execute();
-        $this->em->createQuery('DELETE FROM App\Entity\ProxyServer')->execute();
-        $this->em->createQuery('DELETE FROM App\Entity\User')->execute();
     }
 
     public function testEditPageRendersExistingRules(): void
@@ -33,14 +36,15 @@ class ProxyEditTest extends WebTestCase
             ['*.corp.example', 1],
         ], type: 'SOCKS5');
 
-        $crawler = $this->client->request('GET', '/proxies/' . $proxy->getId() . '/edit');
+        $url = $this->generateUrl('app_proxy_edit', ['id' => $proxy->getId()]);
+        $crawler = $this->client->request('GET', $url);
 
         $this->assertResponseIsSuccessful();
         $patternInputs = $crawler->filter('input[name$="[pattern]"]');
         $this->assertCount(
             1,
             $patternInputs,
-            'На странице должно быть ровно одно поле pattern существующего правила'
+            'Expected exactly one "pattern" field for an existing rule on the page',
         );
         $this->assertSame('*.corp.example', $patternInputs->first()->attr('value'));
     }
@@ -52,8 +56,9 @@ class ProxyEditTest extends WebTestCase
             ['existing.example', 1],
         ], type: 'SOCKS5');
 
-        $crawler = $this->client->request('GET', '/proxies/' . $proxy->getId() . '/edit');
-        $form = $crawler->selectButton('Сохранить')->form();
+        $url = $this->generateUrl('app_proxy_edit', ['id' => $proxy->getId()]);
+        $crawler = $this->client->request('GET', $url);
+        $form = $crawler->selectButton('Save')->form();
 
         // Строку, добавленную JS-кнопкой, DomCrawler в форму не вставит:
         // отправляем значения напрямую, минуя setValues()
@@ -65,9 +70,8 @@ class ProxyEditTest extends WebTestCase
 
         $this->client->request($form->getMethod(), $form->getUri(), $values);
 
-        $this->assertResponseRedirects('/proxies/' . $proxy->getId() . '/edit');
+        $this->assertResponseRedirects($url);
 
-        self::ensureKernelShutdown();
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $saved = $em->getRepository(PacRule::class)->findBy([], ['id' => 'ASC']);
 
@@ -84,8 +88,9 @@ class ProxyEditTest extends WebTestCase
             ['doomed.example', 1],
         ]);
 
-        $crawler = $this->client->request('GET', '/proxies/' . $proxy->getId() . '/edit');
-        $form = $crawler->selectButton('Сохранить')->form();
+        $url = $this->generateUrl('app_proxy_edit', ['id' => $proxy->getId()]);
+        $crawler = $this->client->request('GET', $url);
+        $form = $crawler->selectButton('Save')->form();
 
         // Как браузер после клика «✕»: строка просто не попадает в POST.
         // Важно: не setValues(), а сырой request — иначе DOM-поле вернётся в запрос
@@ -94,89 +99,86 @@ class ProxyEditTest extends WebTestCase
 
         $this->client->request($form->getMethod(), $form->getUri(), $values);
 
-        $this->assertResponseRedirects('/proxies/' . $proxy->getId() . '/edit');
+        $this->assertResponseRedirects($url);
 
         self::ensureKernelShutdown();
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $this->assertCount(
             0,
             $em->getRepository(PacRule::class)->findAll(),
-            'Правило, отсутствующее в отправленных данных, должно быть удалено'
+            'Failed asserting that a rule missing from the submitted data was deleted',
         );
     }
 
-    public function testSubmittingWithoutCsrfIsRejected(): void
+    public function testSubmittingWithForeignOriginIsRejected(): void
     {
         $this->logInAsAdmin();
-        $proxy = $this->seedProxy('corp', '10.0.2.1', 3128, [
+        $proxy = $this->seedProxy('corp-' . uniqid(), '10.0.2.1', 3128, [
             ['existing.example', 1],
         ]);
 
-        $crawler = $this->client->request('GET', '/proxies/' . $proxy->getId() . '/edit');
-        $form = $crawler->selectButton('Сохранить')->form();
-        $form->disableValidation();
+        $url = $this->generateUrl('app_proxy_edit', ['id' => $proxy->getId()]);
+        $this->client->request('POST', $url, [
+            'proxy_server' => [
+                'name' => 'corp',
+                'host' => '10.0.9.9',
+                'port' => '3128',
+                'scheme' => 'PROXY',
+                '_token' => 'definitely-invalid-token',
+            ],
+        ], [], ['HTTP_ORIGIN' => 'https://evil.example']);
 
-        $values = $form->getPhpValues();
-        $values['proxy_server']['_token'] = 'definitely-invalid-token';
-        $values['proxy_server']['host'] = '10.0.9.9';
-        $form->setValues($values);
-
-        $this->client->submit($form);
-        fwrite(STDERR, sprintf(
-            'CSRF-test: HTTP %d, token fields on page: %d%s',
+        self::assertSame(
+            422,
             $this->client->getResponse()->getStatusCode(),
-            $crawler->filter('input[name$="[_token]"]')->count(),
-            PHP_EOL
-        ));
+            'Failed asserting that a request with a foreign Origin is rejected (422) rather than redirecting after saving',
+        );
 
-        // главное свойство: данные НЕ сохранились. Код ответа не проверяем —
-        // контроллер может хоть редиректить, хоть перерисовывать форму
         self::ensureKernelShutdown();
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $saved = $em->find(ProxyServer::class, $proxy->getId());
-        $this->assertSame(
-            '10.0.2.1',
-            $saved->getHost(),
-            'Форма с неверным CSRF-токеном не должна сохраняться'
-        );
+        self::assertSame('10.0.2.1', $saved->getHost(), 'Failed asserting that a submission with a foreign Origin is not saved');
     }
 
     // --- помощники ---
-
+    /**
+     * @param array<int, array{string, int}> $rules
+     */
     private function seedProxy(string $name, string $host, int $port, array $rules, string $type = 'PROXY'): ProxyServer
     {
-        $proxy = new ProxyServer();
-        $proxy->setName($name);
-        $proxy->setHost($host);
-        $proxy->setPort($port);
-        $proxy->setActive(true);
-        $proxy->setScheme($type);
+        /** @var ProxyServer $proxy */
+        $proxy = ProxyServerFactory::new()
+            ->active()
+            ->createOne([
+                'name' => $name,
+                'host' => $host,
+                'port' => $port,
+                'scheme' => $type,
+            ]);
 
         foreach ($rules as [$pattern, $priority]) {
-            $rule = new PacRule();
-            $rule->setPattern($pattern);
-            $rule->setPriority($priority);
-            $proxy->addRule($rule);
+            $rule = PacRuleFactory::new()
+                ->withProxy($proxy)
+                ->createOne([
+                    'pattern' => $pattern,
+                    'priority' => $priority,
+                ]);
         }
-
-        $this->em->persist($proxy);
-        $this->em->flush();
-        $this->em->clear(); // сбрасываем identity map — запросы загрузят сущности из базы
 
         return $proxy;
     }
 
     private function logInAsAdmin(): void
     {
-        $user = new User();
-        $user->setEmail('test@example.com');
-        $user->setRoles(['ROLE_ADMIN']);
-        $user->setPassword(
-            $this->client->getContainer()->get('security.password_hasher')->hashPassword($user, 'testpass')
-        );
-        $this->em->persist($user);
-        $this->em->flush();
+        UsersStory::load();
+        $this->client->loginUser($user = UsersStory::getAdmin());
+    }
 
-        $this->client->loginUser($user);
+    /**
+     * @param array<string, mixed> $params
+     */
+    private function generateUrl(string $route, array $params = []): string
+    {
+        return static::getContainer()->get('router')->generate($route, $params + ['_locale' => $_ENV['APP_LOCALE']]);
     }
 }

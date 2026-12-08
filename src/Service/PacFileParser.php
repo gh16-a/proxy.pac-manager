@@ -1,9 +1,12 @@
 <?php
+
 // src/Service/PacFileParser.php
 
 declare(strict_types=1);
 
 namespace App\Service;
+
+use InvalidArgumentException;
 
 class PacImportResult
 {
@@ -25,7 +28,7 @@ class PacImportResult
 final class PacFileParser
 {
     /**
-     * @throws \InvalidArgumentException если не найдено ни одного правила
+     * @throws InvalidArgumentException если не найдено ни одного правила
      */
     public function parse(string $content): PacImportResult
     {
@@ -42,11 +45,9 @@ final class PacFileParser
             '/if\s*\(([^;{}]+?)\)\s*\{\s*return\s*["\']([^"\']*)["\']/is',
             $content,
             $blocks,
-            PREG_SET_ORDER
+            PREG_SET_ORDER,
         )) {
-            throw new \InvalidArgumentException(
-                'Не найдено ни одного правила вида if (...) { return ...; }.'
-            );
+            throw new InvalidArgumentException('Не найдено ни одного правила вида if (...) { return ...; }.');
         }
 
         // \b перед схемой отсекает "myproxy.local"; хост начинается с буквы/цифры;
@@ -77,7 +78,7 @@ final class PacFileParser
             if (!preg_match_all(
                 '/\b(?:shExpMatch|dnsDomainIs)\s*\(\s*[A-Za-z_$][\w$]*\s*,\s*[\'"]([^\'"]+)[\'"]\s*\)/i',
                 $condition,
-                $patterns
+                $patterns,
             )) {
                 continue;
             }
@@ -103,13 +104,14 @@ final class PacFileParser
             function (array $r) use (&$seen): bool {
                 $key = $r['pattern'] . '|'
                     . $r['scheme'] . '-' . $r['host'] . ':' . $r['port'];
+
                 if (isset($seen[$key])) {
                     return false;
                 }
                 $seen[$key] = true;
 
                 return true;
-            }
+            },
         ));
 
         return $result;

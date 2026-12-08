@@ -1,34 +1,37 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use App\Entity\PacRule;
 use App\Entity\ProxyServer;
-use App\Entity\User;
+use App\Story\ProxyServersStory;
+use App\Story\UsersStory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\DomCrawler\Field\FileFormField;
+use Zenstruck\Foundry\Test\Factories;
+use Zenstruck\Foundry\Test\ResetDatabase;
 
 class PacImportTest extends WebTestCase
 {
+    use ResetDatabase;
+    use Factories;
+
     private KernelBrowser $client;
-    private EntityManagerInterface $em;
 
     protected function setUp(): void
     {
-        self::ensureKernelShutdown();
+        parent::setUp();
 
         $this->client = static::createClient();
-        $this->em = $this->client->getContainer()->get(EntityManagerInterface::class);
-
-        $this->em->createQuery('DELETE FROM App\Entity\PacRule')->execute();
-        $this->em->createQuery('DELETE FROM App\Entity\ProxyServer')->execute();
-        $this->em->createQuery('DELETE FROM App\Entity\User')->execute();
     }
 
     public function testImportAddsProxiesAndRules(): void
     {
+        ProxyServersStory::load();
         $this->logInAsAdmin();
 
         $tmp = tempnam(sys_get_temp_dir(), 'pac');
@@ -56,59 +59,85 @@ class PacImportTest extends WebTestCase
 PAC
         );
 
-        $crawler = $this->client->request('GET', '/pac/import');
-        $form = $crawler->selectButton('Импортировать')->form();
-        $form['pac_import[file]'] = new UploadedFile($tmp, 'proxy.pac', 'text/plain');
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $proxiesRep = $em->getRepository(ProxyServer::class);
+
+        $proxiesStatBeforeImport = $this->formProxiesStat($proxiesRep->findAll());
+
+        $crawler = $this->client->request('GET', $this->generateUrl('app_pac_import'));
+        $form = $crawler->selectButton('Import')->form();
+        /** @var FileFormField $fileField */
+        $fileField = $form['pac_import[file]'];
+        $fileField->upload($tmp);
 
         $this->client->submit($form);
+
         $this->assertResponseRedirects();
 
-        self::ensureKernelShutdown();
-        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $proxiesStatAfterImport = $this->formProxiesStat($proxiesRep->findAll());
+        $targetChanges = array_values(array_diff($proxiesStatAfterImport['targets'], $proxiesStatBeforeImport['targets']));
+        $this->assertCount(2, $targetChanges, 'Must be 2 new proxy');
+        $this->assertEqualsCanonicalizing($targetChanges, [
+            'SOCKS5 srv2:21080',
+            'SOCKS5 srv5:51080',
+        ]);
+        unset($targetChanges, $proxiesStatBeforeImport, $proxiesStatAfterImport);
 
-        $proxy1 = $em->getRepository(ProxyServer::class)->findOneBy(['host' => 'srv2', 'port' => 21080]);
-        $this->assertNotNull($proxy1, 'Прокси из файла должен попасть в базу');
-        $proxy2 = $em->getRepository(ProxyServer::class)->findOneBy(['host' => 'srv5', 'port' => 51080]);
-        $this->assertNotNull($proxy2, 'Прокси из файла должен попасть в базу');
-
-        $proxies = $em->getRepository(ProxyServer::class)->findAll();
-        $this->assertCount(2, $proxies, 'Должно импортироваться 2 прокси');
-
-        $patterns = array_map(
-            fn(PacRule $r) => $r->getPattern(),
-            $em->getRepository(PacRule::class)->findBy(['proxy' => $proxy1])
-        );
-
-        $this->assertContains('googlevideo.com', $patterns);
-        $this->assertContains('.stackoverflow.com', $patterns);
-        $this->assertContains('.linkedin.com', $patterns);
-        $this->assertCount(3, $patterns, 'Количество импортированных правил отличное от заданного');
-        unset($patterns);
-
-        $patterns = array_map(
-            fn(PacRule $r) => $r->getPattern(),
-            $em->getRepository(PacRule::class)->findBy(['proxy' => $proxy2])
-        );
-
-        $this->assertContains('.facebook.com', $patterns);
-        $this->assertContains('.fbcdn.net', $patterns);
-        $this->assertContains('.fbsbx.com', $patterns);
-        $this->assertCount(3, $patterns, 'Количество импортированных правил отличное от заданного');
+        // test changes for added proxy
+        foreach (
+            [
+                [
+                    'proxy' => $proxiesRep->findOneBy(['host' => 'srv2', 'port' => 21080, 'scheme' => 'SOCKS5']),
+                    'newPatterns' => [
+                        'googlevideo.com',
+                        '.stackoverflow.com',
+                        '.linkedin.com',
+                    ],
+                ],
+                [
+                    'proxy' => $proxiesRep->findOneBy(['host' => 'srv5', 'port' => 51080, 'scheme' => 'SOCKS5']),
+                    'newPatterns' => [
+                        '.facebook.com',
+                        '.fbcdn.net',
+                        '.fbsbx.com',
+                    ],
+                ],
+            ] as $data
+        ) {
+            ['proxy' => $proxy, 'newPatterns' => $newPatterns] = $data;
+            $this->assertEqualsCanonicalizing($newPatterns, array_intersect($newPatterns, array_map(static fn(PacRule $r) => $r->getPattern(), $proxy->getRules()->toArray())));
+        }
     }
 
-
     // --- помощники ---
+    /**
+     * @param ProxyServer[] $proxies
+     *
+     * @return array{targets : string[] } , e.g. [ targets : ['HTTP host:port'] ]
+     */
+    private function formProxiesStat(array $proxies): array
+    {
+        return array_reduce($proxies, static function (array $carry, ProxyServer $p): array {
+            if ($p->isActive()) {
+                $carry['targets'][] = sprintf('%s %s:%d', $p->getScheme(), $p->getHost(), $p->getPort());
+            }
+
+            return $carry;
+        }, ['targets' => [], 'patterns' => []]);
+    }
+
     private function logInAsAdmin(): void
     {
-        $user = new User();
-        $user->setEmail('test@example.com');
-        $user->setRoles(['ROLE_ADMIN']);
-        $user->setPassword(
-            $this->client->getContainer()->get('security.password_hasher')->hashPassword($user, 'testpass')
-        );
-        $this->em->persist($user);
-        $this->em->flush();
-
+        UsersStory::load();
+        $user = UsersStory::getAdmin();
         $this->client->loginUser($user);
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     */
+    private function generateUrl(string $route, array $params = []): string
+    {
+        return static::getContainer()->get('router')->generate($route, $params + ['_locale' => $_ENV['APP_LOCALE']]);
     }
 }

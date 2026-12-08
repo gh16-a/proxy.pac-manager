@@ -1,4 +1,7 @@
 twig:
+    form_themes: ['bootstrap_5_layout.html.twig']
     file_name_pattern: '*.twig'
     globals:
         pac_token: '%app.pac_token%'
+        app_version: '@App\Service\VersionService'
+        pac_filename: '%env(PAC_FILENAME)%'

@@ -1,0 +1,38 @@
+{# templates/pac/_check_modal.html.twig #}
+<div class="modal fade" id="pacCheckModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{% trans %}pac.check.title{% endtrans %}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="pac-check">
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="pac-host"
+                               placeholder="sub.example.com"
+                               autocomplete="off" aria-label="host">
+                        <button type="submit" class="btn btn-primary" id="pac-check-btn">
+                            {% trans %}pac.check.button{% endtrans %}
+                        </button>
+                    </div>
+                </form>
+
+                <div id="pac-result" class="mt-3" hidden>
+                    <span id="pac-verdict"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="pac-check-messages"
+    data-msg-invalid-host="{{ 'pac.check.msg.invalid_host'|trans }}"
+    data-msg-pac-unavailable="{{ 'pac.check.msg.pac_unavailable'|trans }}"
+    data-msg-no-function="{{ 'pac.check.msg.no_function'|trans }}">
+</div>
+
+<script src="{{ asset('js/pac-check.js') }}" 
+    data-pac-url="{{ path('app_pac', { token: pac_token, filename: pac_filename, _locale: app.request.locale }) }}"
+    data-dictionary-url="{{ path('api_proxy_dictionary') }}">
+</script>
