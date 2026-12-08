@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Story;
 
 use App\Entity\ProxyServer;
-use App\Factory\ProxyServerFactory;
 use App\Factory\PacRuleFactory;
+use App\Factory\ProxyServerFactory;
 use Zenstruck\Foundry\Story;
 
 final class ProxyServersStory extends Story
@@ -19,19 +21,19 @@ final class ProxyServersStory extends Story
             self::INACTIVE,
             ProxyServerFactory::new()->inactive()->createMany(2, static fn(): array => [
                 'rules' => PacRuleFactory::new()->many(3),
-            ])
+            ]),
         );
 
         $this->addState(
             self::NO_RULES,
-            ProxyServerFactory::createMany(2)
+            ProxyServerFactory::createMany(2),
         );
 
         $this->addState(
             self::WITH_RULES,
             ProxyServerFactory::createMany(3, static fn(): array => [
                 'rules' => PacRuleFactory::new()->many(7),
-            ])
+            ]),
         );
     }
 

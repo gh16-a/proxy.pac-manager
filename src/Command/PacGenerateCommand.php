@@ -1,4 +1,5 @@
 <?php
+
 // src/Command/PacGenerateCommand.php
 
 declare(strict_types=1);
@@ -13,8 +14,8 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\Component\Translation\LocaleSwitcher;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[AsCommand(
     name: 'app:pac:generate',
@@ -55,7 +56,7 @@ final class PacGenerateCommand extends Command
         $this->localeSwitcher->setLocale($input->getOption('locale'));
 
         if ($input->getOption('about')) {
-            $output->writeln('PAC Manager v' . ($this->generator->getVersion() ?? 'unknown'));
+            $output->writeln('PAC Manager v' . ($this->generator->getVersion() ?: 'unknown'));
 
             return Command::SUCCESS;
         }
@@ -71,7 +72,8 @@ final class PacGenerateCommand extends Command
         $target = $input->getArgument('path') ?: $input->getOption('output');
 
         $dir = dirname($target);
-        if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
+
+        if (!is_dir($dir) && !@mkdir($dir, 0o775, true)) {
             $output->writeln('<error>' . $this->translator->trans('command.pac_generate.mkdir_failed', ['dir' => $dir]) . '</error>');
 
             return Command::FAILURE;

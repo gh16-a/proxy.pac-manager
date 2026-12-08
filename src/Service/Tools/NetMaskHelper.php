@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace App\Service\Tools;
 
+use OutOfRangeException;
+
 final readonly class NetMaskHelper
 {
     /**
-     * Extract from int (e.g. 1.2.3.4/{prefix} ) netmask 
+     * Extract from int (e.g. 1.2.3.4/{prefix} ) netmask.
+     *
      * @param int $prefix 0..32
-     * @throws \OutOfRangeException
+     *
+     * @throws OutOfRangeException
      */
     public static function extractFull(int $prefix): string
     {
         if ($prefix < 0 || $prefix > 32) {
-            throw new \OutOfRangeException('Префикс маски должен быть от 0 до 32');
+            throw new OutOfRangeException('Префикс маски должен быть от 0 до 32');
         }
 
         $mask = $prefix === 0 ? 0 : (~0 << (32 - $prefix));
@@ -22,10 +26,11 @@ final readonly class NetMaskHelper
         return long2ip($mask);
     }
 
-    function isValidIpv4WithMask(string $input): bool
+    public function isValidIpv4WithMask(string $input): bool
     {
         // Разделяем строку по слэшу (должно быть ровно 2 части: IP и маска)
         $parts = explode('/', $input);
+
         if (count($parts) !== 2) {
             return false;
         }
@@ -40,10 +45,12 @@ final readonly class NetMaskHelper
         // 2. Вариант А: Маска в формате CIDR (число от 0 до 32)
         if (ctype_digit($mask)) {
             $cidr = (int) $mask;
+
             // Запрещаем ведущие нули вроде /08 (кроме самого '0')
             if ($mask !== '0' && str_starts_with($mask, '0')) {
                 return false;
             }
+
             return $cidr >= 0 && $cidr <= 32;
         }
 
@@ -51,13 +58,14 @@ final readonly class NetMaskHelper
         return $this->isValidSubnetMask($mask);
     }
 
-    function isValidSubnetMask(string $mask): bool
+    public function isValidSubnetMask(string $mask): bool
     {
         if (filter_var($mask, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
             return false;
         }
 
         $long = ip2long($mask);
+
         if ($long === false) {
             return false;
         }

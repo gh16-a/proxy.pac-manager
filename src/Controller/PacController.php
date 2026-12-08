@@ -1,14 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Contracts\PacGeneratorInterface;
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
-
 
 class PacController
 {
@@ -16,20 +17,22 @@ class PacController
         private PacGeneratorInterface $generator,
         #[\Symfony\Component\DependencyInjection\Attribute\Autowire(param: 'app.pac_token')]
         private string $pacToken,
-    ) {
-    }
+    ) {}
 
     /**
      * Публичный маршрут: браузеры запрашивают PAC без авторизации.
      * Защита — секретный токен в URL, потому что браузер не шлёт cookie сессии
      * за PAC-файлом, а редирект на логин превратил бы PAC в HTML и сломал прокси.
      */
-    #[Route('/pac/{token}/{filename}', name: 'app_pac',
-        requirements: ['filename' => '[A-Za-z0-9._-]+\.(?:pac|dat)'])]
+    #[Route(
+        '/pac/{token}/{filename}',
+        name: 'app_pac',
+        requirements: ['filename' => '[A-Za-z0-9._-]+\.(?:pac|dat)'],
+    )]
     public function pac(Request $request, string $token, string $filename, ParameterBagInterface $params): Response
     {
         if (!hash_equals($params->get('app.pac.filename'), $filename)) {
-            throw  new NotFoundHttpException('Unknown PAC filename');
+            throw new NotFoundHttpException('Unknown PAC filename');
         }
 
         if (!hash_equals($this->pacToken, $token)) {
@@ -46,6 +49,7 @@ class PacController
         ]);
 
         $lastModified = $this->generator->lastModified();
+
         if ($lastModified !== null) {
             $response->headers->set('Last-Modified', $lastModified->format('D, d M Y H:i:s') . ' GMT');
         }
@@ -56,5 +60,4 @@ class PacController
 
         return $response;
     }
-
 }

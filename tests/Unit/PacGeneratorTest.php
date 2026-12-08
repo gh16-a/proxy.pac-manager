@@ -1,13 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Unit;
 
 use App\Entity\PacRule;
 use App\Entity\ProxyServer;
+use App\Factory\PacRuleFactory;
+use App\Factory\ProxyServerFactory;
+use App\Service\Contracts\PatternExpressionInterface;
 use App\Service\PacGenerator;
 use App\Service\Tools\NetMaskHelper;
-use App\Factory\ProxyServerFactory;
-use App\Factory\PacRuleFactory;
 use App\Service\Tools\PatternExpression;
 use App\Tests\Contracts\TranslatorTrait;
 use App\Tests\Unit\Contracts\FactoryTrait;
@@ -15,19 +18,14 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
 
-
 class PacGeneratorTest extends TestCase
 {
     use TranslatorTrait;
     use FactoryTrait;
 
-    private string $defaultLocale;
-
     protected function setUp(): void
     {
         parent::setUp();
-
-        $this->defaultLocale = \Locale::getDefault();
     }
 
     public function testEmptyConfigGeneratesDirect(): void
@@ -70,13 +68,13 @@ class PacGeneratorTest extends TestCase
         ]);
 
         $content = $this->newGenerator([
-            'proxies'  => [$proxy],
+            'proxies' => [$proxy],
             'rules' => [$rule],
         ])->generate();
 
         $this->assertStringContainsString(
             sprintf('shExpMatch(host, "%s")', $rule->getPattern()),
-            $content
+            $content,
         );
         $this->assertStringContainsString('PROXY 10.0.0.5:3128', $content);
         $this->_assertDnsResolvingUsage($content, false);
@@ -97,13 +95,13 @@ class PacGeneratorTest extends TestCase
         ]);
 
         $content = $this->newGenerator([
-            'proxies'  => [$proxy],
+            'proxies' => [$proxy],
             'rules' => [$rule],
         ])->generate();
 
         $this->assertStringContainsString(
             sprintf('host == "%s"', $rule->getPattern()),
-            $content
+            $content,
         );
         $this->assertStringContainsString('PROXY 10.0.0.5:3128', $content);
         $this->_assertDnsResolvingUsage($content, false);
@@ -117,8 +115,7 @@ class PacGeneratorTest extends TestCase
             'port' => 3128,
         ]);
         $content = $this->newGenerator([
-            'proxies'  => [$proxy],
-
+            'proxies' => [$proxy],
         ])->generate();
 
         $this->assertStringContainsString('isPlainHostName(host)', $content);
@@ -159,7 +156,7 @@ class PacGeneratorTest extends TestCase
         $this->assertLessThan(
             $posLow,
             $posHigh,
-            'Правило с меньшим приоритетом должно идти раньше'
+            'Правило с меньшим приоритетом должно идти раньше',
         );
         $this->_assertDnsResolvingUsage($content, false);
     }
@@ -195,7 +192,7 @@ class PacGeneratorTest extends TestCase
         $this->_assertDnsResolvingUsage($content, false);
     }
 
-    public function testIpv4Rule()
+    public function testIpv4Rule(): void
     {
         /** @var PacRule $rule */
         $rule = $this->newFactory(PacRuleFactory::class)
@@ -204,19 +201,19 @@ class PacGeneratorTest extends TestCase
         $proxy = $rule->getProxy();
 
         $content = $this->newGenerator([
-            'proxies'  => [$proxy],
+            'proxies' => [$proxy],
             'rules' => [$rule],
         ])->generate();
 
         $this->assertStringContainsString($proxy->getProxyString(), $content);
         $this->assertStringContainsString(
             sprintf('host == "%s"', $rule->getPattern()),
-            $content
+            $content,
         );
         $this->_assertDnsResolvingUsage($content, false);
     }
 
-    public function testWildCardIpv4Rule()
+    public function testWildCardIpv4Rule(): void
     {
         /** @var PacRule $rule */
         $rule = $this->newFactory(PacRuleFactory::class)
@@ -225,19 +222,19 @@ class PacGeneratorTest extends TestCase
         $proxy = $rule->getProxy();
 
         $content = $this->newGenerator([
-            'proxies'  => [$proxy],
+            'proxies' => [$proxy],
             'rules' => [$rule],
         ])->generate();
 
         $this->assertStringContainsString($proxy->getProxyString(), $content);
         $this->assertStringContainsString(
             sprintf('shExpMatch(host, "%s")', $rule->getPattern()),
-            $content
+            $content,
         );
         $this->_assertDnsResolvingUsage($content, false);
     }
 
-    public function testWildcardSubdomain()
+    public function testWildcardSubdomain(): void
     {
         /** @var PacRule $rule */
         $rule = $this->newFactory(PacRuleFactory::class)
@@ -252,12 +249,12 @@ class PacGeneratorTest extends TestCase
         $this->assertStringContainsString($proxy->getProxyString(), $content);
         $this->assertStringContainsString(
             sprintf('shExpMatch(host, "%s")', $rule->getPattern()),
-            $content
+            $content,
         );
         $this->_assertDnsResolvingUsage($content, false);
     }
 
-    public function testLeadingDot()
+    public function testLeadingDot(): void
     {
         /** @var PacRule $rule */
         $rule = $this->newFactory(PacRuleFactory::class)
@@ -272,12 +269,12 @@ class PacGeneratorTest extends TestCase
         $this->assertStringContainsString($proxy->getProxyString(), $content);
         $this->assertStringContainsString(
             sprintf('dnsDomainIs(host, "%s")', $rule->getPattern()),
-            $content
+            $content,
         );
         $this->_assertDnsResolvingUsage($content, false);
     }
 
-    public function testSingleCharMask()
+    public function testSingleCharMask(): void
     {
         /** @var PacRule $rule */
         $rule = $this->newFactory(PacRuleFactory::class)
@@ -292,19 +289,19 @@ class PacGeneratorTest extends TestCase
         $this->assertStringContainsString($proxy->getProxyString(), $content);
         $this->assertStringContainsString(
             sprintf('host == "%s"', $rule->getPattern()),
-            $content
+            $content,
         );
         $this->_assertDnsResolvingUsage($content, false);
     }
 
-    public function testSamePatternAsProxyChain()
+    public function testSamePatternAsProxyChain(): void
     {
         /** @var PacRule[] $rules */
         $rules = array_map(
             fn(int $priority): PacRule => $this->newFactory(PacRuleFactory::class)
                 ->withProxy($this->newObject(ProxyServerFactory::class, ['host' => 'proxy_of_rule_priority_' . $priority]))
-                ->createOne(['pattern' => '*.some.where.com', 'priority' => $priority,]),
-            [99, 55, 77]
+                ->createOne(['pattern' => '*.some.where.com', 'priority' => $priority]),
+            [99, 55, 77],
         );
 
         $content = $this->newGenerator([
@@ -315,20 +312,20 @@ class PacGeneratorTest extends TestCase
             $this->assertStringContainsString($r->getProxy()->getProxyString(), $content);
             $this->assertStringContainsString(
                 sprintf('shExpMatch(host, "%s")', $r->getPattern()),
-                $content
+                $content,
             );
         }
 
         usort($rules, static fn(PacRule $a, PacRule $b): int => $a->getPriority() <=> $b->getPriority());
         $this->assertStringContainsString(join('; ', array_map(
-            static fn(PacRule $r): string =>  $r->getProxy()->getProxyString(),
-            $rules
+            static fn(PacRule $r): string => $r->getProxy()->getProxyString(),
+            $rules,
         )), $content);
 
         $this->_assertDnsResolvingUsage($content, false);
     }
 
-    public function testCidrRule()
+    public function testCidrRule(): void
     {
         /** @var PacRule $rule */
         $rule = $this->newFactory(PacRuleFactory::class)
@@ -336,7 +333,7 @@ class PacGeneratorTest extends TestCase
             ->createOne();
         $proxy = $rule->getProxy();
         $content = $this->newGenerator([
-            'proxies'  => [$proxy],
+            'proxies' => [$proxy],
             'rules' => [$rule],
         ])->generate();
 
@@ -348,15 +345,14 @@ class PacGeneratorTest extends TestCase
             sprintf(
                 'isInNet(host, "%s", "%s")',
                 $net,
-                NetMaskHelper::extractFull((int)$prefix),
-                $rule->getPattern()
+                NetMaskHelper::extractFull((int) $prefix),
             ),
-            $content
+            $content,
         );
         $this->_assertDnsResolvingUsage($content, true);
     }
 
-    public function testNetmaskRule()
+    public function testNetmaskRule(): void
     {
         /** @var PacRule $rule */
         $rule = $this->newFactory(PacRuleFactory::class)
@@ -366,8 +362,8 @@ class PacGeneratorTest extends TestCase
             ]);
         $proxy = $rule->getProxy();
         $content = $this->newGenerator([
-            'proxies'  => [$proxy],
-            'rules' =>  [$rule],
+            'proxies' => [$proxy],
+            'rules' => [$rule],
         ])->generate();
 
         $this->assertStringContainsString($proxy->getProxyString(), $content);
@@ -378,27 +374,27 @@ class PacGeneratorTest extends TestCase
                 'isInNet(host, "%s", "%s")',
                 $net,
                 $prefix,
-                $rule->getPattern()
             ),
-            $content
+            $content,
         );
         $this->_assertDnsResolvingUsage($content, true);
     }
 
     // --- помощники ---
     /**
-     * @param array{ 
+     * @param array{
      *      scheme? : string,
      *      name? : string,
      *      host? : string,
-     *      port? : int, 
+     *      port? : int,
      *      active? : bool      // по умолчанию,true
-     * } $attributes 
+     * } $attributes
      */
     private function makeProxy(array $attributes): ProxyServer
     {
         /** @var ProxyServer $p */
         $p = $this->newObject(ProxyServerFactory::class, $attributes + ['active' => true]);
+
         return $p;
     }
 
@@ -407,7 +403,7 @@ class PacGeneratorTest extends TestCase
      *      pattern?     : string,
      *      priority?    : int,
      *      proxy       : ProxyServer
-     * } $attributes 
+     * } $attributes
      */
     private function makeRule(array $attributes): PacRule
     {
@@ -417,6 +413,10 @@ class PacGeneratorTest extends TestCase
         return $r;
     }
 
+    /**
+     * @param ProxyServer[] $proxies
+     * @param PacRule[] $rules
+     */
     private function createEm(array $proxies = [], array $rules = [], bool $sortByPriority = false): EntityManagerInterface
     {
         $proxyRepo = $this->createStub(EntityRepository::class);
@@ -426,28 +426,32 @@ class PacGeneratorTest extends TestCase
         $ruleRepo->method('findBy')->willReturnCallback(
             function (array $criteria, array $orderBy = []) use ($rules, $sortByPriority) {
                 $items = $rules;
+
                 if ($sortByPriority) {
                     usort($items, fn(PacRule $a, PacRule $b) => $a->getPriority() <=> $b->getPriority());
                 }
+
                 return $items;
-            }
+            },
         );
 
         $em = $this->createStub(EntityManagerInterface::class);
         $em->method('getRepository')->willReturnCallback(
-            static fn(string $class) => $class === \App\Entity\ProxyServer::class ? $proxyRepo : $ruleRepo
+            static fn(string $class) => $class === ProxyServer::class ? $proxyRepo : $ruleRepo,
         );
 
         return $em;
     }
-    private function createVersionService()
+
+    private function createVersionService(): \App\Service\VersionService
     {
         $version = $this->createStub(\App\Service\VersionService::class);
         $version->method('getVersion')->willReturn('1.0.0-test');
+
         return $version;
     }
 
-    private function getPatternExpression()
+    private function getPatternExpression(): PatternExpressionInterface
     {
         return new PatternExpression();
     }
@@ -457,13 +461,13 @@ class PacGeneratorTest extends TestCase
      *      proxies? : ProxyServer[],
      *      rules?   : PacRule[],
      *      em?      : EntityManagerInterface,
-     * } $params 
+     * } $params
      */
     private function newGenerator(array $params = []): PacGenerator
     {
         $proxies = $params['proxies'] ?? [];
-        $rules   = $params['rules'] ?? [];
-        $em      = $params['em'] ?? $this->createEm($proxies, $rules);
+        $rules = $params['rules'] ?? [];
+        $em = $params['em'] ?? $this->createEm($proxies, $rules);
 
         return new PacGenerator(
             em: $em,

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Entity\ProxyServer;
@@ -17,14 +19,14 @@ final class ProxyDictionaryApiController extends AbstractController
 
         return $this->json(array_map(function (ProxyServer $p) {
             return [
-                'id'      => $p->getId(),
-                'scheme'  => $p->getScheme(),
-                'host'    => $p->getHost(),
-                'port'    => $p->getPort(),
-                'name'    => $p->getName(),
+                'id' => $p->getId(),
+                'scheme' => $p->getScheme(),
+                'host' => $p->getHost(),
+                'port' => $p->getPort(),
+                'name' => $p->getName(),
                 'comment' => $p->getComment(),
                 // ссылка на редактирование
-                'url'     => $this->generateUrl('app_proxy_edit', ['id' => $p->getId()]),
+                'url' => $this->generateUrl('app_proxy_edit', ['id' => $p->getId()]),
             ];
         }, $proxies));
     }

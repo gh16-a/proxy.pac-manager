@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Factory;
 
 use App\Entity\User;
@@ -8,6 +10,8 @@ use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 /**
  * @extends PersistentObjectFactory<User>
+ *
+ * @method static self new(array<string, mixed> $attributes = [])
  */
 final class UserFactory extends PersistentObjectFactory
 {
@@ -34,7 +38,7 @@ final class UserFactory extends PersistentObjectFactory
         return $this->afterInstantiate(function (User $user): void {
             if ($user->getPassword() !== '') {
                 $user->setPassword(
-                    $this->passwordHasher->hashPassword($user, $user->getPassword())
+                    $this->passwordHasher->hashPassword($user, $user->getPassword()),
                 );
             }
         });
@@ -44,6 +48,7 @@ final class UserFactory extends PersistentObjectFactory
     {
         return $this->with(['roles' => [User::ROLE_USER]]);
     }
+
     public function asAdmin(): static
     {
         return $this->with(['roles' => [User::ROLE_ADMIN]]);

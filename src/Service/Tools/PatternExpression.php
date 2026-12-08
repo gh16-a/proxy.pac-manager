@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Service\Tools;
 
 use App\Enum\PatternType;
-use App\Service\Tools\NetMaskHelper;
 use App\Service\Contracts\PatternExpressionInterface;
 
 class PatternExpression implements PatternExpressionInterface
 {
     protected string $pattern;
     protected PatternType $type;
+
     public function transform(string $pattern, PatternType $type): string
     {
         $this->pattern = $pattern;
@@ -38,7 +38,6 @@ class PatternExpression implements PatternExpressionInterface
             'isInNet(host, "%s", "%s")',
             $net,
             $prefix,
-            $value
         );
 
         return $template;
@@ -48,21 +47,21 @@ class PatternExpression implements PatternExpressionInterface
     {
         [$net, $prefix] = explode('/', $value);
 
-        return $this->netmask($net . '/' . NetMaskHelper::extractFull((int)$prefix));
+        return $this->netmask($net . '/' . NetMaskHelper::extractFull((int) $prefix));
     }
 
     protected function defaults(): string
     {
-        return  sprintf(
+        return sprintf(
             match (true) {
-                // содержит символы "*?" для поиска 
-                $this->type === PatternType::Wildcards  => 'shExpMatch(host, %s)',
-                // начинается с домена - проверяется точное соответствие 
-                $this->type === PatternType::Domain  => 'host == %s',
-                $this->type === PatternType::DottedDomain  => 'dnsDomainIs(host, %s)',
-                default => 'dnsDomainIs(host, %s)'
+                // содержит символы "*?" для поиска
+                $this->type === PatternType::Wildcards => 'shExpMatch(host, %s)',
+                // начинается с домена - проверяется точное соответствие
+                $this->type === PatternType::Domain => 'host == %s',
+                $this->type === PatternType::DottedDomain => 'dnsDomainIs(host, %s)',
+                default => 'dnsDomainIs(host, %s)',
             },
-            json_encode($this->pattern, JSON_UNESCAPED_SLASHES)
+            json_encode($this->pattern, JSON_UNESCAPED_SLASHES),
         );
     }
 }

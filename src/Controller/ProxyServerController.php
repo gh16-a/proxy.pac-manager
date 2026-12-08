@@ -1,27 +1,22 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Entity\ProxyServer;
 use App\Form\ProxyServerType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
-use Symfony\Component\Form\Extension\Core\Type\IntegerType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
-use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Component\Validator\Constraints as Assert;
 
 #[IsGranted('ROLE_USER')]
 class ProxyServerController extends AbstractController
 {
-    public function __construct(private EntityManagerInterface $em)
-    {
-    }
+    public function __construct(private EntityManagerInterface $em) {}
 
     #[Route('/proxies', name: 'app_proxy_index')]
     public function index(Request $request): Response
@@ -53,6 +48,7 @@ class ProxyServerController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $this->em->flush();
             $this->addFlash('success', 'flash.proxy_saved');
+
             return $this->redirectToRoute('app_proxy_edit', ['id' => $proxy->getId()]);
         }
 
@@ -84,5 +80,4 @@ class ProxyServerController extends AbstractController
 
         return $this->redirectToRoute('app_proxy_index');
     }
-
 }

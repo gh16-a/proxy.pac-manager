@@ -51,7 +51,7 @@ MAKE_LANG ?= $(if $(findstring ru,$(LANG)),ru,en)
 export
 
 # === Flexible arguments passing (ARGS or positional via MAKECMDGOALS) ===
-ARG_TARGETS := sf logs tests composer php ti
+ARG_TARGETS := sf logs tests composer php ti stan cs-fix
 ARG_TARGETS += app-admin-create app-pac-generate
 ARG_TARGETS += db-restore
 
@@ -414,12 +414,12 @@ tests-dox: ARGS += --testdox
 tests-dox: tests ## $(DESC_TESTS_DOX)
 
 .PHONY: stan
-stan: ## $(DESC_STAN)
-	$(EXEC) vendor/bin/phpstan analyse
+stan:  ## $(DESC_STAN)
+	$(EXEC) tools/phpstan/vendor/bin/phpstan $$ARGS
 
 .PHONY: cs-fix
 cs-fix: ## $(DESC_CS_FIX)
-	$(EXEC) vendor/bin/php-cs-fixer fix
+	$(COMPOSER) cs-fix $$ARGS
 
 # --- $(SEC_HELP) ---
 

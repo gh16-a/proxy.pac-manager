@@ -1,15 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Command;
 
 use App\Entity\User;
 use App\Story\UsersStory;
-use App\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
@@ -73,8 +74,6 @@ class CreateAdminCommandTest extends KernelTestCase
         $this->_testPromoteExistingUser($user);
     }
 
-
-
     private function _testPromoteExistingUser(User $existingUser, bool $forceOption = true, bool $expectedCommandIsSuccessful = true): ?User
     {
         $newPassword = $existingUser->getPassword() . '!@NewAdminPass456!@';
@@ -87,13 +86,14 @@ class CreateAdminCommandTest extends KernelTestCase
             'password' => $newPassword,
             '--force' => $forceOption,
         ]);
+
         if ($expectedCommandIsSuccessful) {
             $tester->assertCommandIsSuccessful();
         } else {
             $this->assertSame(Command::FAILURE, $tester->getStatusCode());
+
             return null;
         }
-
 
         // Очищаем кэш Doctrine, чтобы гарантированно прочитать свежие данные из БД
         $em = self::getContainer()->get(EntityManagerInterface::class);
@@ -111,7 +111,7 @@ class CreateAdminCommandTest extends KernelTestCase
 
     public function testChangeLocaleWhenExistsUser(): void
     {
-        // locale list can be changed 
+        // locale list can be changed
         $locales = ['en', 'ru'];
 
         UsersStory::load();
@@ -121,8 +121,8 @@ class CreateAdminCommandTest extends KernelTestCase
         $content = [];
         $contentHash = [];
         $duplicates = [];
-        foreach ($locales as $locale) {
 
+        foreach ($locales as $locale) {
             $tester->execute([
                 'email' => $user->getEmail(),
                 'password' => $user->getPassword() . 'SuperSecret123',
@@ -134,36 +134,25 @@ class CreateAdminCommandTest extends KernelTestCase
             $output = $tester->getDisplay();
 
             $hash = sha1($output);
-            $found = array_search($hash, $contentHash, 'true');
+            $found = array_search($hash, $contentHash, true);
+
             if (false !== $found) {
                 // output duplicate found!
                 $duplicates[$locales[$found]][] = $locale;
             }
             $contentHash[] = $hash;
 
-            //$content[$locale] = $output;
-        };
+            // $content[$locale] = $output;
+        }
 
-        $this->assertTrue(0 == count($duplicates), 'All outputs should differ based on the locale but now ' .
-            join(
+        $this->assertTrue(0 == count($duplicates), 'All outputs should differ based on the locale but now '
+            . join(
                 '; ',
                 array_map(
                     static fn(string $k, array $v): string => "$k=" . join('=', $v),
                     array_keys($duplicates),
-                    array_values($duplicates)
-                )
+                    array_values($duplicates),
+                ),
             ));
-    }
-
-    private function getUser(): User
-    {
-        return UserFactory::new(
-            [
-                'email' => 'test@example.com',
-                'password' => 'some',
-            ]
-        )
-            ->withoutPersisting()
-            ->create();
     }
 }

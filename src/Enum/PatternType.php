@@ -10,8 +10,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 enum PatternType: string implements TranslatableInterface
 {
     case Unknown = 'unknown';
-    case NetMask   = 'net_mask';
-    case NetCidr   = 'net_cidr';
+    case NetMask = 'net_mask';
+    case NetCidr = 'net_cidr';
     case Wildcards = 'wildcards';
     case Domain = 'domain';
     case DottedDomain = 'dottedDomain';

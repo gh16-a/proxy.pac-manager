@@ -1,31 +1,29 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Entity\PacRule;
-use App\Entity\ProxyServer;
-use App\Service\PacFileParser;
-use App\Service\PacImporter;
 use App\Form\PacImportType;
 use App\Form\PacRuleType;
+use App\Service\PacFileParser;
+use App\Service\PacImporter;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\Extension\Core\Type\IntegerType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Component\Validator\Constraints as Assert;
+
 use function Symfony\Component\Translation\t;
 
 #[IsGranted('ROLE_USER')]
 class PacRuleController extends AbstractController
 {
-    public function __construct(private EntityManagerInterface $em)
-    {
-    }
+    public function __construct(private EntityManagerInterface $em) {}
 
     #[Route('/rules', name: 'app_rule_index')]
     public function index(Request $request): Response
@@ -91,13 +89,15 @@ class PacRuleController extends AbstractController
 
             try {
                 $result = $parser->parse($content);
-            } catch (\InvalidArgumentException $e) {
+            } catch (InvalidArgumentException $e) {
                 $this->addFlash('error', $e->getMessage());
+
                 return $this->redirectToRoute('app_pac_import');
             }
 
             if (!$result->hasProxies()) {
                 $this->addFlash('error', 'flash.import_file_empty');
+
                 return $this->redirectToRoute('app_pac_import');
             }
 
@@ -108,15 +108,19 @@ class PacRuleController extends AbstractController
                     '%proxies%' => $stats['proxiesCreated'],
                     '%rules%' => $stats['rulesAdded'],
                     '%duplicates%' => $stats['rulesSkipped'],
-                ])
+                ]),
             );
+
             return $this->redirectToRoute('app_rule_index');
         }
 
         return $this->render('pac/import.html.twig', ['form' => $form]);
     }
 
-    private function createRuleForm(PacRule $rule): \Symfony\Component\Form\FormInterface
+    /**
+     * @return FormInterface<PacRule>
+     */
+    private function createRuleForm(PacRule $rule): FormInterface
     {
         return $this->createForm(PacRuleType::class, $rule, ['add_proxy' => true]);
     }

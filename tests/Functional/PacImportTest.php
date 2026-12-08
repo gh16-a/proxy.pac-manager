@@ -1,15 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use App\Entity\PacRule;
 use App\Entity\ProxyServer;
-use App\Story\UsersStory;
 use App\Story\ProxyServersStory;
+use App\Story\UsersStory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\DomCrawler\Field\FileFormField;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
@@ -19,14 +21,12 @@ class PacImportTest extends WebTestCase
     use Factories;
 
     private KernelBrowser $client;
-    private EntityManagerInterface $em;
 
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->client = static::createClient();
-        $this->em = $this->client->getContainer()->get(EntityManagerInterface::class);
     }
 
     public function testImportAddsProxiesAndRules(): void
@@ -66,7 +66,9 @@ PAC
 
         $crawler = $this->client->request('GET', $this->generateUrl('app_pac_import'));
         $form = $crawler->selectButton('Import')->form();
-        $form['pac_import[file]'] = new UploadedFile($tmp, 'proxy.pac', 'text/plain');
+        /** @var FileFormField $fileField */
+        $fileField = $form['pac_import[file]'];
+        $fileField->upload($tmp);
 
         $this->client->submit($form);
 
@@ -89,7 +91,7 @@ PAC
                     'newPatterns' => [
                         'googlevideo.com',
                         '.stackoverflow.com',
-                        '.linkedin.com'
+                        '.linkedin.com',
                     ],
                 ],
                 [
@@ -97,7 +99,7 @@ PAC
                     'newPatterns' => [
                         '.facebook.com',
                         '.fbcdn.net',
-                        '.fbsbx.com'
+                        '.fbsbx.com',
                     ],
                 ],
             ] as $data
@@ -110,6 +112,7 @@ PAC
     // --- помощники ---
     /**
      * @param ProxyServer[] $proxies
+     *
      * @return array{targets : string[] } , e.g. [ targets : ['HTTP host:port'] ]
      */
     private function formProxiesStat(array $proxies): array
@@ -118,6 +121,7 @@ PAC
             if ($p->isActive()) {
                 $carry['targets'][] = sprintf('%s %s:%d', $p->getScheme(), $p->getHost(), $p->getPort());
             }
+
             return $carry;
         }, ['targets' => [], 'patterns' => []]);
     }
@@ -129,6 +133,9 @@ PAC
         $this->client->loginUser($user);
     }
 
+    /**
+     * @param array<string, mixed> $params
+     */
     private function generateUrl(string $route, array $params = []): string
     {
         return static::getContainer()->get('router')->generate($route, $params + ['_locale' => $_ENV['APP_LOCALE']]);

@@ -1,16 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
+use App\Contracts\PacGeneratorInterface;
 use App\Entity\PacRule;
 use App\Enum\PatternType;
-use App\Contracts\PacGeneratorInterface;
-use App\Service\VersionService;
-use App\Service\Tools\NetMaskHelper;
 use App\Service\Contracts\PatternExpressionInterface;
+use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class PacGenerator implements PacGeneratorInterface
 {
@@ -23,8 +25,6 @@ class PacGenerator implements PacGeneratorInterface
         private readonly PatternExpressionInterface $patternExpression,
         #[Autowire(param: 'app.pac.filename')]
         private readonly string $pacFilename = 'proxy.pac',
-        #[Autowire(param: 'kernel.debug')]
-        private readonly bool $debug = false,
     ) {}
 
     public function generate(): string
@@ -33,7 +33,7 @@ class PacGenerator implements PacGeneratorInterface
             ->findBy([], ['priority' => 'ASC', 'id' => 'ASC']);
 
         /**
-         * Группы правил
+         * Группы правил.
          *
          * Формат: `[тип => [ [pattern => [proxyString, ...]] ]]`, где:
          * - тип: одно из значений {@see PatternType}
@@ -42,7 +42,7 @@ class PacGenerator implements PacGeneratorInterface
          *
          * Пример 1: `['net_cidr' => [
          *                  [proxy.chain.where.rule' => ['proxy host1:1234', 'proxy host2:4321']], ] ]`
-         * 
+         *
          * Пример 2: `['net_cidr' => [
          *                  ['same.where.rule' => ['proxy host1:1234']],
          *                  ['same.where.rule' => ['proxy host2:4321']], ] ]`
@@ -52,6 +52,7 @@ class PacGenerator implements PacGeneratorInterface
         $patternGroups = [];
         while ($rule = array_shift($rules)) {
             $proxy = $rule->getProxy();
+
             if (!$proxy || !$proxy->isActive()) {
                 continue;
             }
@@ -60,21 +61,21 @@ class PacGenerator implements PacGeneratorInterface
         }
 
         // ключи PatternType::NetCidr, PatternType::NetMask перемещаем в конец списка (для js проверок после dnsResolve(host))
-        $patternGroups = (static fn(array $patternGroups, array $filterType): array =>
-        array_diff_key($patternGroups, $filterType) + array_intersect_key($patternGroups, $filterType))($patternGroups, [
+        $patternGroups = (static fn(array $patternGroups, array $filterType): array => array_diff_key($patternGroups, $filterType) + array_intersect_key($patternGroups, $filterType))($patternGroups, [
             PatternType::NetCidr->value => [],
             PatternType::NetMask->value => [],
         ]);
 
         $isInNetIsAddedJsScript = false;
         $body = [];
+
         foreach ($patternGroups as $groupType => $patterns) {
             if (
-                !$isInNetIsAddedJsScript &&
-                in_array(PatternType::from($groupType), [PatternType::NetCidr, PatternType::NetMask], true)
+                !$isInNetIsAddedJsScript
+                && in_array(PatternType::from($groupType), [PatternType::NetCidr, PatternType::NetMask], true)
             ) {
                 // once adding script when catched type
-                $isInNetIsAddedJsScript = !$isInNetIsAddedJsScript;
+                $isInNetIsAddedJsScript = true;
                 $body[] = $this->getIsInNetJsScript();
             }
 
@@ -84,7 +85,7 @@ class PacGenerator implements PacGeneratorInterface
                         '    if (%s) { return %s; }',
                         $this->patternExpression->transform($pattern, PatternType::from($groupType)),
                         // цепочка прокси
-                        json_encode(join('; ', $proxyStrings), JSON_UNESCAPED_SLASHES)
+                        json_encode(join('; ', $proxyStrings), JSON_UNESCAPED_SLASHES),
                     );
                 }
             }
@@ -92,7 +93,7 @@ class PacGenerator implements PacGeneratorInterface
         }
         unset($patternGroups);
 
-        $lastModified = ($this->lastModified()?->setTimezone(new \DateTimeZone('UTC')))->format(DATE_ATOM) ?? '-';
+        $lastModified = $this->lastModified()?->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM) ?? '-';
 
         return implode("\n", [
             "// {$this->pacFilename}" . ' — ' . $this->translator->trans('pac_file.changed_by') . " $lastModified",
@@ -122,21 +123,21 @@ class PacGenerator implements PacGeneratorInterface
     }
 
     /**
-     * дата последнего изменения списка прокси или правил
+     * дата последнего изменения списка прокси или правил.
      */
-    public function lastModified(): ?\DateTimeImmutable
+    public function lastModified(): ?DateTimeImmutable
     {
         $ruleDate = $this->em->createQuery(
-            'SELECT MAX(r.updatedAt) FROM App\Entity\PacRule r'
+            'SELECT MAX(r.updatedAt) FROM App\Entity\PacRule r',
         )->getSingleScalarResult();
 
         $proxyDate = $this->em->createQuery(
-            'SELECT MAX(p.updatedAt) FROM App\Entity\ProxyServer p'
+            'SELECT MAX(p.updatedAt) FROM App\Entity\ProxyServer p',
         )->getSingleScalarResult();
 
         $dates = array_filter([$ruleDate, $proxyDate]);
 
-        return $dates === [] ? null : new \DateTimeImmutable(max($dates));
+        return $dates === [] ? null : new DateTimeImmutable(max($dates));
     }
 
     public function getVersion(): string

@@ -1,21 +1,23 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Factory;
 
 use App\Entity\ProxyServer;
-use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
+use Zenstruck\Foundry\Persistence\PersistentProxyObjectFactory;
 
 /**
- * @extends PersistentObjectFactory<Factory>
+ * @extends PersistentProxyObjectFactory<ProxyServer>
+ *
+ * @method static self new(array<string, mixed> $attributes = [])
  */
-final class ProxyServerFactory extends PersistentObjectFactory
+final class ProxyServerFactory extends PersistentProxyObjectFactory
 {
-
     public static function class(): string
     {
         return ProxyServer::class;
     }
-
 
     protected function defaults(): array|callable
     {

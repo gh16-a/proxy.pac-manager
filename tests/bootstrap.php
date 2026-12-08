@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Symfony\Component\Dotenv\Dotenv;
 
-
 $root = dirname(__DIR__);
 
 // Тесты всегда живут в окружении test — независимо от того,
@@ -21,6 +20,7 @@ if (is_file($root . '/.env')) {
 
 // Гарантия: .env.test.local перекрывает всё, что задали файлы
 $localTest = $root . '/.env.test.local';
+
 if (is_file($localTest)) {
     foreach ((new Dotenv())->parse(file_get_contents($localTest)) as $name => $value) {
         $_ENV[$name] = $_SERVER[$name] = $value;
@@ -31,6 +31,6 @@ ob_start();
 passthru(sprintf(
     'APP_ENV=%s php "%s/../bin/console" cache:clear --no-warmup',
     $_ENV['APP_ENV'],
-    __DIR__
+    __DIR__,
 ));
 ob_end_clean();
