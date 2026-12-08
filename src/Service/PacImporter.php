@@ -57,7 +57,7 @@ class PacImporter
 
             // пропускаем, если такое правило у этого прокси уже есть
             $dup = $this->em->getRepository(PacRule::class)->findOneBy([
-                'pattern' => $pattern,
+                'pattern.value' => $pattern,
                 'proxy' => $proxy,
             ]);
 

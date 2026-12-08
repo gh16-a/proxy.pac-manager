@@ -5,34 +5,33 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Enum\PatternType;
+use App\ValueObject\TypedPattern;
 use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 class PacRule
 {
-    #[ORM\Id, ORM\GeneratedValue, ORM\Column]
+    #[ORM\Id, ORM\GeneratedValue(strategy: 'SEQUENCE'), ORM\Column]
     private ?int $id = null;
 
     /**
      * Домен или маска: example.com, *.example.org, 10.*.0.1
      * Без звёздочки — совпадает сам домен и его поддомены.
      */
-    #[ORM\Column(length: 255)]
-    private string $pattern = '';
+    #[ORM\Embedded(class: TypedPattern::class, columnPrefix: false)]
+    private TypedPattern $pattern;
 
     /** Чем меньше число, тем раньше проверяется правило */
     #[ORM\Column]
     private int $priority = 100;
 
-    #[ORM\ManyToOne(targetEntity: ProxyServer::class)]
+    #[ORM\ManyToOne(targetEntity: ProxyServer::class, inversedBy: 'rules')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?ProxyServer $proxy = null;
 
     #[ORM\Column(type: 'datetime_immutable', options: ['default' => 'CURRENT_TIMESTAMP'])]
     private DateTimeImmutable $updatedAt;
-
-    private ?PatternType $cachedType = null;
 
     public function __construct()
     {
@@ -46,13 +45,12 @@ class PacRule
 
     public function getPattern(): string
     {
-        return $this->pattern;
+        return $this->pattern->getValue();
     }
 
     public function setPattern(string $pattern): static
     {
-        $this->pattern = mb_strtolower(trim($pattern), 'UTF-8');
-        $this->cachedType = null; // сбрасываем кэш при изменении паттерна
+        $this->pattern = new TypedPattern(mb_strtolower(trim($pattern), 'UTF-8'));
 
         return $this;
     }
@@ -106,22 +104,8 @@ class PacRule
         $this->updatedAt = new DateTimeImmutable();
     }
 
-    public function getType(): PatternType
+    public function getPatternType(): PatternType
     {
-        if ($this->cachedType !== null) {
-            return $this->cachedType;
-        }
-
-        return $this->cachedType = match (true) {
-            (bool) preg_match(
-                '/^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,3}(?:\.\d{1,3}){3}|\d{1,2})$/',
-                $this->pattern,
-                $matches,
-            ) => strpos($matches[2], '.') === false ? PatternType::NetCidr : PatternType::NetMask,
-            (bool) preg_match('/[*?]/', $this->pattern) => PatternType::Wildcards,
-            ($this->pattern[0] ?? '') === '.' => PatternType::DottedDomain,
-            (bool) preg_match('/^[\w-]/', $this->pattern) => PatternType::Domain,
-            default => PatternType::Unknown,
-        };
+        return $this->pattern->getType();
     }
 }

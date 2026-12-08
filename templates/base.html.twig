@@ -39,10 +39,10 @@
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end"  aria-labelledby="dropdown-language">
                     <li>
-                        <a class="dropdown-item" href="{{ current_route ? path(current_route, route_params|merge({_locale: 'en'})) : path('app_proxy_list', {_locale: 'en'}) }}">English</a>
+                        <a class="dropdown-item" href="{{ current_route ? path(current_route, route_params|merge({_locale: 'en'})) : path('app_proxy_index', {_locale: 'en'}) }}">English</a>
                     </li>
                     <li>
-                        <a class="dropdown-item" href="{{ current_route ? path(current_route, route_params|merge({_locale: 'ru'})) : path('app_proxy_list', {_locale: 'ru'}) }}">Русский</a>
+                        <a class="dropdown-item" href="{{ current_route ? path(current_route, route_params|merge({_locale: 'ru'})) : path('app_proxy_index', {_locale: 'ru'}) }}">Русский</a>
                     </li>
                 </ul>
             </li>

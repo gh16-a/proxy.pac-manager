@@ -6,6 +6,7 @@ namespace App\Service\Tools;
 
 use App\Enum\PatternType;
 use App\Service\Contracts\PatternExpressionInterface;
+use App\Tools\NetMaskHelper;
 
 class PatternExpression implements PatternExpressionInterface
 {
@@ -25,6 +26,7 @@ class PatternExpression implements PatternExpressionInterface
         return match (true) {
             $this->type === PatternType::NetMask => $this->netmask($this->pattern),
             $this->type === PatternType::NetCidr => $this->cidr($this->pattern),
+            $this->type === PatternType::NetIpv4 => $this->ipv4($this->pattern),
             default => $this->defaults(),
         };
     }
@@ -48,6 +50,16 @@ class PatternExpression implements PatternExpressionInterface
         [$net, $prefix] = explode('/', $value);
 
         return $this->netmask($net . '/' . NetMaskHelper::extractFull((int) $prefix));
+    }
+
+    private function ipv4(string $value): string
+    {
+        $template = sprintf(
+            'shExpMatch(host, %s)',
+            json_encode($value, JSON_UNESCAPED_SLASHES),
+        );
+
+        return $template;
     }
 
     protected function defaults(): string

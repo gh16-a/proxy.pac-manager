@@ -6,14 +6,6 @@
 <div class="container mt-3">
     <h1 class="h3 mb-3">{{ 'page.import_file.subtitle'|trans({'%pac_filename%': pac_filename}) }}</h1>
 
-    {% for label, messages in app.flashes(['success', 'error']) %}
-        {% for message in messages %}
-            <div class="alert alert-{{ label == 'error' ? 'danger' : 'success' }}">
-                {{ message }}
-            </div>
-        {% endfor %}
-    {% endfor %}
-
     <div class="col-md-6">
         {{ form_start(form, { attr: { novalidate: 'novalidate' } }) }}
             <div class="mb-3">

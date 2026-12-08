@@ -29,6 +29,40 @@ class PacImportTest extends WebTestCase
         $this->client = static::createClient();
     }
 
+    public function testImportIsDeniedForRoleUser(): void
+    {
+        ProxyServersStory::load();
+        $user = UsersStory::getRandomUser();
+        $this->client->loginUser($user);
+        $tmp = tempnam(sys_get_temp_dir(), 'pac');
+        file_put_contents(
+            $tmp,
+            <<<PAC
+        if (dnsDomainIs(host, "googlevideo.com")) {
+        return "SOCKS5 srv2:21080";
+    }
+
+/*
+    if (dnsDomainIs(host, ".symfony.com")) {
+        return "PROXYsrv:21080";
+    }
+*/
+    if (dnsDomainIs(host, ".stackoverflow.com")) {
+        return "SOCKS5 srv2:21080";
+    }
+    if (dnsDomainIs(host, ".linkedin.com")) {
+        return "SOCKS5 srv2:21080";
+    }
+    if (dnsDomainIs(host, ".facebook.com") || dnsDomainIs(host, ".fbcdn.net") || dnsDomainIs(host, ".fbsbx.com") ) {
+        return "SOCKS5 srv5:51080";
+    }
+PAC
+        );
+
+        $crawler = $this->client->request('GET', $this->generateUrl('app_pac_import'));
+        $this->assertResponseStatusCodeSame(403);
+    }
+
     public function testImportAddsProxiesAndRules(): void
     {
         ProxyServersStory::load();

@@ -78,6 +78,7 @@ class PacRuleController extends AbstractController
     }
 
     // в существующем контроллере (например, RuleController или PacController)
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/pac/import', name: 'app_pac_import', methods: ['GET', 'POST'])]
     public function import(Request $request, PacFileParser $parser, PacImporter $importer): Response
     {

@@ -13,6 +13,6 @@ class HomeController extends AbstractController
     #[Route('/', name: 'app_root')]
     public function root(): RedirectResponse
     {
-        return $this->redirectToRoute('app_proxy_list');
+        return $this->redirectToRoute('app_proxy_index');
     }
 }
