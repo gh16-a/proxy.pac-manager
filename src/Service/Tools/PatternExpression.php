@@ -31,13 +31,13 @@ class PatternExpression implements PatternExpressionInterface
 
     private function netmask(string $value): string
     {
-        [$net, $prefix] = explode('/', $value);
+        [$net, $prefix] = explode('/', $value, 2) + ['', '255.255.255.255'];
 
         // содержит cidr сети
         $template = sprintf(
-            'isInNet(host, "%s", "%s")',
-            $net,
-            $prefix,
+            'isInNet(host, %s, %s)',
+            json_encode($net, JSON_UNESCAPED_SLASHES),
+            json_encode($prefix, JSON_UNESCAPED_SLASHES),
         );
 
         return $template;
