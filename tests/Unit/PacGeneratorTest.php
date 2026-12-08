@@ -484,7 +484,7 @@ class PacGeneratorTest extends TestCase
         } else {
             $assertFunc = 'assertStringNotContainsString';
         }
-        $this->$assertFunc('function isInNet(host, pattern, mask)', $content);
+        $this->$assertFunc('isInNet=function(host, pattern, mask)', $content);
         $this->$assertFunc('dnsResolve = (function ()', $content);
     }
 }

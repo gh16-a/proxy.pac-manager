@@ -51,7 +51,7 @@ class PacRule
 
     public function setPattern(string $pattern): static
     {
-        $this->pattern = trim($pattern);
+        $this->pattern = mb_strtolower(trim($pattern), 'UTF-8');
         $this->cachedType = null; // сбрасываем кэш при изменении паттерна
 
         return $this;

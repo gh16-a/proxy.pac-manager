@@ -165,7 +165,7 @@ class PacGenerator implements PacGeneratorInterface
 
     function resolveIp(host) {
         var ipRegex = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
-        return ipRegex.test(host) ? host : dnsResolve(host));
+        return ipRegex.test(host) ? host : dnsResolve(host);
     }
     var resolvedIp = resolveIp(host);
       // DNS не ответил, проверять ip адреса нет смысла
@@ -174,9 +174,9 @@ class PacGenerator implements PacGeneratorInterface
     }
 
     var originalIsInNet = isInNet;
-    function isInNet(host, pattern, mask) {
+    isInNet=function(host, pattern, mask) {
         return resolvedIp && originalIsInNet(resolvedIp, pattern, mask);
-    }
+    };
 
 js;
     }
