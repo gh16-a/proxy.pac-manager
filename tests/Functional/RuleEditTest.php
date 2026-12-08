@@ -69,6 +69,28 @@ class RuleEditTest extends WebTestCase
         $this->assertSame(5, $reloaded->getPriority());
     }
 
+    public function testEditSavesChangesAsLowerCase(): void
+    {
+        $this->logInAsAdmin();
+        $rule = $this->seedRule('*.corp.example', 1);
+
+        $url = $this->generateUrl('app_rule_edit', ['id' => $rule->getId()]);
+        $crawler = $this->client->request('GET', $url);
+        $form = $crawler->selectButton('Save')->form();
+
+        $prefix = $form->getName(); // 'pac_rule' — берём из реальной формы, а не угадываем
+        $form[$prefix . '[pattern]'] = '*.CHANGed.example';
+        $form[$prefix . '[priority]'] = '5';
+        $this->client->submit($form);
+
+        $this->assertResponseRedirects($this->generateUrl('app_rule_index'));
+
+        $this->em->clear();
+        $reloaded = $this->em->find(PacRule::class, $rule->getId());
+        $this->assertSame('*.changed.example', $reloaded->getPattern());
+        $this->assertSame(5, $reloaded->getPriority());
+    }
+
     public function testEmptyPatternIsRejected(): void
     {
         $this->logInAsAdmin();

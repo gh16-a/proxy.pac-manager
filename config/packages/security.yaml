@@ -14,6 +14,9 @@ security:
             pattern: ^/(_(profiler|wdt)|css|images|js)/
             security: false
         main:
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
             lazy: true
             provider: app_user_provider
             form_login:
@@ -32,5 +35,6 @@ security:
         - { path: ^/(_(profiler|wdt)|assets)/, roles: PUBLIC_ACCESS }
         - { path: ^/(ru|en)/pac/, roles: PUBLIC_ACCESS } 
         - { path: ^/(ru|en)/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/(ru|en)/api/health$, roles: PUBLIC_ACCESS }
         - { path: ^/(ru|en)/api/, roles: ROLE_USER }
         - { path: ^/, roles: ROLE_USER }
