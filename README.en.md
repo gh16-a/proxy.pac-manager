@@ -6,6 +6,12 @@ A web interface for managing the `proxy.pac` file: maintaining a list of proxy
 servers, domain routing rules, authorization, and generation of a ready-made
 PAC file.
 
+## About the Project
+
+This project was created to simplify traffic routing for selected domains across multiple proxy servers. Differences in response times between proxy endpoints required splitting websites across different servers, which led to frequent manual edits to a static proxy.pac file.
+Editing the configuration directly via SSH proved inconvenient, so proxy.pac-manager was developed as a lightweight tool for managing routing rules through a local web interface with automatic proxy.pac generation.
+In its current form, the application's functionality is sufficient, as complex routing scenarios are not required.
+
 ## Features
 
 - **Proxy servers** — CRUD management of the proxy list: host, port, scheme
@@ -189,7 +195,7 @@ make help MAKE_LANG=en
 * `make ps` — List running containers.
 * `make logs` — Follow container logs.
 * `make shell` — Open an interactive `sh` session inside the PHP container.
-* `make php` — [Run](./docs/make/php.en.md) PHP inside the PHP container.
+* `make php` — Run PHP inside the PHP container.
 
 ### Symfony & Database
 * `make sf` — Run any `bin/console` command.
@@ -210,27 +216,6 @@ make help MAKE_LANG=en
 * `make tests-dox` — Run PHPUnit with `--testdox` output.
 * `make stan` — Run PHPStan static analysis.
 * `make cs-fix` — Format code with PHP-CS-Fixer.
-
-## Quick start
-
-```bash
-# start the environment
-docker compose up -d
-
-# install dependencies (first run)
-docker compose exec php composer install
-
-# apply migrations
-docker compose exec php php bin/console doctrine:migrations:migrate
-
-# open the application
-# http://localhost:8080
-```
-
-The port is taken from `docker-compose.yml` — adjust it if necessary.
-
-When you open the root `/`, you are redirected to the login page
-(`/ru/login`) — see the "Authorization and root redirect" section.
 
 ## Localization
 
