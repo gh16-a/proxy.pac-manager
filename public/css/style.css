@@ -21,3 +21,15 @@ input.form-control {
 select.form-select {
     min-width: 10em;
 }
+
+tr[data-hit="primary"] {
+    --bs-table-bg: #d1e7dd;
+    --bs-table-accent-bg: #d1e7dd;
+    --bs-table-striped-bg: #d1e7dd;
+}
+
+tr[data-hit="secondary"] {
+    --bs-table-bg: #fff3cd;
+    --bs-table-accent-bg: #fff3cd;
+    --bs-table-striped-bg: #fff3cd;
+}

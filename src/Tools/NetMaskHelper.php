@@ -2,12 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\Service\Tools;
+namespace App\Tools;
 
 use OutOfRangeException;
 
 final readonly class NetMaskHelper
 {
+    public static function new(): self
+    {
+        return new self();
+    }
+
     /**
      * Extract from int (e.g. 1.2.3.4/{prefix} ) netmask.
      *
@@ -38,7 +43,7 @@ final readonly class NetMaskHelper
         [$ip, $mask] = $parts;
 
         // 1. Проверяем сам IPv4-адрес
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
+        if (!$this->isIpv4Valid($ip)) {
             return false;
         }
 
@@ -60,20 +65,34 @@ final readonly class NetMaskHelper
 
     public function isValidSubnetMask(string $mask): bool
     {
-        if (filter_var($mask, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
+        $longMask = ip2long($mask);
+
+        if ($longMask === false) {
             return false;
         }
 
-        $long = ip2long($mask);
+        // Приводим к беззнаковому 32-битному числу (работает одинаково на 32-bit и 64-bit PHP)
+        $unsignedMask = (int) sprintf('%u', $longMask);
 
-        if ($long === false) {
+        // Инвертируем 32 бита и прибавляем 1
+        $invertedPlusOne = ((~$unsignedMask) & 0xFFFFFFFF) + 1;
+
+        // Проверяем, является ли число степенью двойки: (x & (x - 1)) === 0
+        // Примечание: для 0.0.0.0 ($unsignedMask === 0) $invertedPlusOne равно 2^32 (степень двойки), проверка тоже вернет true
+        return ($invertedPlusOne & ($invertedPlusOne - 1)) === 0;
+    }
+
+    public function isIpv4Valid(string $ip): bool
+    {
+        $parsed = explode('.', $ip, 4);
+
+        if (count($parsed) !== 4) {
             return false;
         }
 
-        // Инвертируем биты маски (~$long) и прибавляем 1.
-        // Если маска валидна, результат обязан быть степенью двойки (в двоичном виде — одна единица и нули)
-        $inverted = ~$long & 0xFFFFFFFF;
-
-        return ($inverted & ($inverted + 1)) === 0;
+        return empty(array_filter(
+            $parsed,
+            static fn(string $p): bool => ($p !== '0' && $p[0] === '0') || !($p >= 0 && $p <= 255),
+        ));
     }
 }

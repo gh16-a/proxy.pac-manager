@@ -49,20 +49,8 @@
 {% endblock %}
 
 {% block js %}
+<script src="{{ asset('js/lib-net.js') }}" defer></script>
 <script>
-function matchDomain(host, domain) {
-    domain = String(domain || '');  // всегда строка
-    if (!domain) return false;
-    if (domain.indexOf('*') !== -1) {
-        var re = new RegExp('^' + domain.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^.]*') + '$', 'i');
-        return re.test(host);
-    }
-
-    return host === domain.replace(/^\./,'') || 
-            // поддомен
-            (domain[0]=='.' && host.slice(-domain.length) === domain);
-}
-
 $(function () {
     $('.delete-form').on('submit', function (e) {
         if (!confirm('{{ "form.rule.popup.onDelete"|trans }}')) e.preventDefault();
@@ -71,21 +59,26 @@ $(function () {
     $('#test-host').on('input', function () {
         var host = $(this).val().trim().toLowerCase();
         var hit = null;
+        $('#rule-table tbody tr').show();
         $('#rule-table tbody tr').each(function () {
-            if (!hit && matchDomain(host, $(this).attr('data-pattern'))) {
-                hit = $(this);
+            var el = $(this)
+            if (lib.net.match(host, $(this).attr('data-pattern'))) {
+                el.attr('data-hit', hit ? 'secondary' : 'primary');
+                hit = hit || el;
+            } else {
+                el.attr('data-hit', "");
             }
         });
+        if (hit) {
+            $('#rule-table tbody tr[data-hit=""]').hide();
+        }
+
         $('#test-result').removeClass().addClass('small mt-1');
         if (host && hit) {
-            hit.addClass('table-success').siblings().removeClass('table-success');
             $('#test-result').addClass('text-success').text('{{ "form.rule.test.found"| trans }} ' + hit.data('pattern'));
         } else if (host) {
-            $('#rule-table tbody tr').removeClass('table-success');
             $('#test-result').addClass('text-danger').text('{{ "form.rule.test.notFound"| trans }}');
-        } else {
-            $('#rule-table tbody tr').removeClass('table-success');
-        }
+        } 
     });
 });
 </script>

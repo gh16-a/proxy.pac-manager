@@ -57,35 +57,64 @@ class PacGenerator implements PacGeneratorInterface
                 continue;
             }
             // в текущей реализации прокси для одинаковых шаблонов объединяются в одном условии и для него создается цепочка прокси
-            $patternGroups[$rule->getType()->value]['fake_group_of_' . $rule->getPattern()][$rule->getPattern()][] = $proxy->getProxyString();
+            $patternGroups[$rule->getPatternType()->value]['fake_group_of_' . $rule->getPattern()][$rule->getPattern()][] = $proxy->getProxyString();
         }
 
-        // ключи PatternType::NetCidr, PatternType::NetMask перемещаем в конец списка (для js проверок после dnsResolve(host))
-        $patternGroups = (static fn(array $patternGroups, array $filterType): array => array_diff_key($patternGroups, $filterType) + array_intersect_key($patternGroups, $filterType))($patternGroups, [
-            PatternType::NetCidr->value => [],
-            PatternType::NetMask->value => [],
-        ]);
+        /** @var array<int, PatternType> $inNetIsAddedJsScriptTypes проверки, требующие dnsResolve(), помещаются послеостальных правил */
+        $inNetIsAddedJsScriptTypes = [
+            PatternType::NetCidr,
+            PatternType::NetMask,
+            PatternType::NetIpv4,
+        ];
 
-        $isInNetIsAddedJsScript = false;
+        // ключи из $inNetIsAddedJsScriptTypes перемещаем в конец списка (для js проверок после dnsResolve(host))
+        $patternGroups = (static fn(array $patternGroups, array $filterType): array => array_diff_key($patternGroups, $filterType) + array_intersect_key($patternGroups, $filterType))(
+            $patternGroups,
+            array_combine(
+                array_map(
+                    static fn(PatternType $p): string => $p->value,
+                    $inNetIsAddedJsScriptTypes,
+                ),
+                array_pad(
+                    [],
+                    count($inNetIsAddedJsScriptTypes),
+                    [],
+                ),
+            )
+        );
+
+        $isJsActivatedResolveIp = false;
         $body = [];
 
         foreach ($patternGroups as $groupType => $patterns) {
             if (
-                !$isInNetIsAddedJsScript
-                && in_array(PatternType::from($groupType), [PatternType::NetCidr, PatternType::NetMask], true)
+                !$isJsActivatedResolveIp
+                && in_array(PatternType::from($groupType), $inNetIsAddedJsScriptTypes, true)
             ) {
                 // once adding script when catched type
-                $isInNetIsAddedJsScript = true;
-                $body[] = $this->getIsInNetJsScript();
+                $isJsActivatedResolveIp = true;
+                $body[] = <<<js
+    
+    if (resolvedIp === undefined) {
+        resolvedIp = resolveIp(host);
+    }
+    // DNS не ответил, проверять ip адреса нет смысла
+    if (!resolvedIp) {
+        return "{$this->defaultTarget}";
+    }
+
+js;
             }
 
             foreach ($patterns as $patternData) {
                 foreach ($patternData as $pattern => $proxyStrings) {
+                    $targetStrings = join('; ', array_filter($proxyStrings) ?: [$this->defaultTarget]);
+
                     $body[] = sprintf(
                         '    if (%s) { return %s; }',
                         $this->patternExpression->transform($pattern, PatternType::from($groupType)),
                         // цепочка прокси
-                        json_encode(join('; ', $proxyStrings), JSON_UNESCAPED_SLASHES),
+                        json_encode($targetStrings, JSON_UNESCAPED_SLASHES),
                     );
                 }
             }
@@ -98,6 +127,7 @@ class PacGenerator implements PacGeneratorInterface
         return implode("\n", [
             "// {$this->pacFilename}" . ' — ' . $this->translator->trans('pac_file.changed_by') . " $lastModified",
             'function FindProxyForURL(url, host) {',
+            $this->getIsInNetJsScript(),
             '    host = (host || "").toLowerCase();',
             '    if (isPlainHostName(host) ||',
             '        shExpMatch(host, "localhost") ||',
@@ -167,14 +197,13 @@ class PacGenerator implements PacGeneratorInterface
         var ipRegex = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
         return ipRegex.test(host) ? host : dnsResolve(host);
     }
-    var resolvedIp = resolveIp(host);
-      // DNS не ответил, проверять ip адреса нет смысла
-    if (!resolvedIp) {
-        return "{$this->defaultTarget}";
-    }
+    var resolvedIp;
 
     var originalIsInNet = isInNet;
     isInNet=function(host, pattern, mask) {
+        if (resolvedIp === undefined){
+            resolvedIp = resolveIp(host)
+        }
         return resolvedIp && originalIsInNet(resolvedIp, pattern, mask);
     };
 

@@ -10,10 +10,10 @@ use App\Factory\PacRuleFactory;
 use App\Factory\ProxyServerFactory;
 use App\Service\Contracts\PatternExpressionInterface;
 use App\Service\PacGenerator;
-use App\Service\Tools\NetMaskHelper;
 use App\Service\Tools\PatternExpression;
 use App\Tests\Contracts\TranslatorTrait;
 use App\Tests\Unit\Contracts\FactoryTrait;
+use App\Tools\NetMaskHelper;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
@@ -207,10 +207,10 @@ class PacGeneratorTest extends TestCase
 
         $this->assertStringContainsString($proxy->getProxyString(), $content);
         $this->assertStringContainsString(
-            sprintf('host == "%s"', $rule->getPattern()),
+            sprintf('shExpMatch(host, "%s")', $rule->getPattern()),
             $content,
         );
-        $this->_assertDnsResolvingUsage($content, false);
+        $this->_assertDnsResolvingUsage($content, true);
     }
 
     public function testWildCardIpv4Rule(): void
