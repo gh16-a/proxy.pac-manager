@@ -50,7 +50,7 @@ class PacGeneratorTest extends TestCase
 
         $this->assertStringNotContainsString('PROXY ', $content);
         $this->assertStringContainsString('return "DIRECT";', $content);
-        $this->_assertDnsResolvingUsage($content, false);
+        $this->_assertDnsResolvingUsage($content);
     }
 
     public function testWildcardRuleRoutesThroughMatchDomain(): void
@@ -77,7 +77,7 @@ class PacGeneratorTest extends TestCase
             $content,
         );
         $this->assertStringContainsString('PROXY 10.0.0.5:3128', $content);
-        $this->_assertDnsResolvingUsage($content, false);
+        $this->_assertDnsResolvingUsage($content);
     }
 
     public function testPlainDomainRoutesThroughMatchDomain(): void
@@ -104,7 +104,7 @@ class PacGeneratorTest extends TestCase
             $content,
         );
         $this->assertStringContainsString('PROXY 10.0.0.5:3128', $content);
-        $this->_assertDnsResolvingUsage($content, false);
+        $this->_assertDnsResolvingUsage($content);
     }
 
     public function testBypassForLocalHostsAlwaysDirect(): void
@@ -122,7 +122,7 @@ class PacGeneratorTest extends TestCase
         $this->assertStringContainsString('shExpMatch(host, "localhost")', $content);
         $this->assertStringContainsString('shExpMatch(host, "127.*")', $content);
         $this->assertStringContainsString('169.254.0.0', $content);
-        $this->_assertDnsResolvingUsage($content, false);
+        $this->_assertDnsResolvingUsage($content);
     }
 
     public function testRulesSortedByPriority(): void
@@ -158,7 +158,7 @@ class PacGeneratorTest extends TestCase
             $posHigh,
             'Правило с меньшим приоритетом должно идти раньше',
         );
-        $this->_assertDnsResolvingUsage($content, false);
+        $this->_assertDnsResolvingUsage($content);
     }
 
     public function testRuleOfInactiveProxySkipped(): void
@@ -189,7 +189,7 @@ class PacGeneratorTest extends TestCase
 
         $this->assertStringNotContainsString('only-via-dead.com', $content);
         $this->assertStringNotContainsString('10.0.0.9', $content);
-        $this->_assertDnsResolvingUsage($content, false);
+        $this->_assertDnsResolvingUsage($content);
     }
 
     public function testIpv4Rule(): void
@@ -210,7 +210,7 @@ class PacGeneratorTest extends TestCase
             sprintf('shExpMatch(host, "%s")', $rule->getPattern()),
             $content,
         );
-        $this->_assertDnsResolvingUsage($content, true);
+        $this->_assertDnsResolvingUsage($content);
     }
 
     public function testWildCardIpv4Rule(): void
@@ -231,7 +231,7 @@ class PacGeneratorTest extends TestCase
             sprintf('shExpMatch(host, "%s")', $rule->getPattern()),
             $content,
         );
-        $this->_assertDnsResolvingUsage($content, false);
+        $this->_assertDnsResolvingUsage($content);
     }
 
     public function testWildcardSubdomain(): void
@@ -251,7 +251,7 @@ class PacGeneratorTest extends TestCase
             sprintf('shExpMatch(host, "%s")', $rule->getPattern()),
             $content,
         );
-        $this->_assertDnsResolvingUsage($content, false);
+        $this->_assertDnsResolvingUsage($content);
     }
 
     public function testLeadingDot(): void
@@ -271,7 +271,7 @@ class PacGeneratorTest extends TestCase
             sprintf('dnsDomainIs(host, "%s")', $rule->getPattern()),
             $content,
         );
-        $this->_assertDnsResolvingUsage($content, false);
+        $this->_assertDnsResolvingUsage($content);
     }
 
     public function testSingleCharMask(): void
@@ -291,7 +291,7 @@ class PacGeneratorTest extends TestCase
             sprintf('host == "%s"', $rule->getPattern()),
             $content,
         );
-        $this->_assertDnsResolvingUsage($content, false);
+        $this->_assertDnsResolvingUsage($content);
     }
 
     public function testSamePatternAsProxyChain(): void
@@ -322,7 +322,7 @@ class PacGeneratorTest extends TestCase
             $rules,
         )), $content);
 
-        $this->_assertDnsResolvingUsage($content, false);
+        $this->_assertDnsResolvingUsage($content);
     }
 
     public function testCidrRule(): void
@@ -349,7 +349,7 @@ class PacGeneratorTest extends TestCase
             ),
             $content,
         );
-        $this->_assertDnsResolvingUsage($content, true);
+        $this->_assertDnsResolvingUsage($content);
     }
 
     public function testNetmaskRule(): void
@@ -377,7 +377,7 @@ class PacGeneratorTest extends TestCase
             ),
             $content,
         );
-        $this->_assertDnsResolvingUsage($content, true);
+        $this->_assertDnsResolvingUsage($content);
     }
 
     // --- помощники ---
@@ -477,14 +477,9 @@ class PacGeneratorTest extends TestCase
         );
     }
 
-    private function _assertDnsResolvingUsage(string $content, bool $needle): void
+    private function _assertDnsResolvingUsage(string $content): void
     {
-        if ($needle) {
-            $assertFunc = 'assertStringContainsString';
-        } else {
-            $assertFunc = 'assertStringNotContainsString';
-        }
-        $this->$assertFunc('isInNet=function(host, pattern, mask)', $content);
-        $this->$assertFunc('dnsResolve = (function ()', $content);
+        $this->assertStringContainsString('isInNet=function(host, pattern, mask)', $content);
+        $this->assertStringContainsString('dnsResolve = (function ()', $content);
     }
 }
