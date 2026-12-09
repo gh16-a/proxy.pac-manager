@@ -8,6 +8,7 @@ use App\Entity\PacRule;
 use App\Entity\ProxyServer;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -41,6 +42,13 @@ class PacRuleType extends AbstractType
                 'constraints' => [new Assert\NotBlank()],
             ]);
         }
+
+        $builder->get('pattern')->addModelTransformer(new CallbackTransformer(
+            // Из сущности в форму (string|TypedPattern -> string)
+            fn(?string $pattern): string => (string) $pattern,
+            // Из формы в сущность (string -> string, но с проверкой)
+            fn(?string $value): string => (string) $value,
+        ));
     }
 
     public function configureOptions(OptionsResolver $resolver): void

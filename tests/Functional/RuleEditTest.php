@@ -10,6 +10,7 @@ use App\Factory\PacRuleFactory;
 use App\Factory\ProxyServerFactory;
 use App\Story\UsersStory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
@@ -121,6 +122,53 @@ class RuleEditTest extends WebTestCase
         $this->em->clear();
         $reloaded = $this->em->find(PacRule::class, $rule->getId());
         $this->assertSame('*.corp.example', $reloaded->getPattern());
+    }
+
+    /**
+     * @return array< string, array{targetPattern : string} >
+     */
+    public static function invalidPatternOptions(): array
+    {
+        $r['bad ipv4'] = ['targetPattern' => '4.4.444.33'];
+        $r['bad domain'] = ['targetPattern' => '4.4.1333.33'];
+        $r['bad net/cidr'] = ['targetPattern' => '4.4.144.33/33'];
+        $r['bad net/mask'] = ['targetPattern' => '4.4.144.33/53.43.44.1'];
+
+        return $r;
+    }
+
+    #[DataProvider('invalidPatternOptions')]
+    public function testInvalidPatternIsRejected(string $targetPattern): void
+    {
+        $this->logInAsAdmin();
+        $rule = $this->seedRule('2.4.5.6', 1);
+        $pattern = $rule->getPattern();
+
+        $url = $this->generateUrl('app_rule_edit', ['id' => $rule->getId()]);
+        $crawler = $this->client->request('GET', $url);
+        $form = $crawler->selectButton('Save')->form();
+        $prefix = $form->getName();
+        $form[$prefix . '[pattern]'] = $targetPattern;
+
+        $this->client->submit($form);
+
+        // Symfony возвращает 422 на невалидную форму; принимаем и 200 —
+        // код ответа не суть теста, суть — ошибка валидации и неизменные данные
+        $statusCode = $this->client->getResponse()->getStatusCode();
+        $this->assertTrue(
+            in_array($statusCode, [200, 422], true),
+            "Expected 200 or 422, got {$statusCode}",
+        );
+
+        // ошибка валидации обязана быть видимой пользователю
+        $translator = $this->client->getContainer()->get('translator');
+        $translator->setlocale('en');
+        $message = $translator->trans('form.rule.pattern.invalid', [], 'validators');
+        $this->assertStringContainsString($message, $this->client->getResponse()->getContent());
+
+        $this->em->clear();
+        $reloaded = $this->em->find(PacRule::class, $rule->getId());
+        $this->assertSame($pattern, $reloaded->getPattern(), 'Unexpected rule changes');
     }
 
     public function testDeleteRemovesRule(): void

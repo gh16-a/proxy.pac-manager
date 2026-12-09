@@ -7,7 +7,6 @@ namespace App\ValueObject;
 use App\Enum\PatternType;
 use App\Tools\NetMaskHelper;
 use Doctrine\ORM\Mapping as ORM;
-use InvalidArgumentException;
 
 #[ORM\Embeddable]
 final readonly class TypedPattern
@@ -17,9 +16,6 @@ final readonly class TypedPattern
 
     public function __construct(string $value)
     {
-        if (self::detectType($value) === PatternType::Unknown) {
-            throw new InvalidArgumentException(sprintf('Invalid IP pattern: "%s"', $value));
-        }
         $this->value = $value;
     }
 
@@ -70,9 +66,44 @@ final readonly class TypedPattern
 
         return match (true) {
             (bool) preg_match('/[*?]/', $pattern) => PatternType::Wildcards,
-            ($pattern[0] ?? '') === '.' => PatternType::DottedDomain,
-            (bool) preg_match('/^[\w-]/', $pattern) => PatternType::Domain,
+            ($pattern[0] ?? '') === '.' => self::isDomain(substr($pattern, 1))
+                ? PatternType::DottedDomain : PatternType::Unknown,
+            (bool) preg_match('/^[\w-]/', $pattern) => self::isDomain($pattern)
+                ? PatternType::Domain : PatternType::Unknown,
             default => PatternType::Default,
         };
+    }
+
+    private static function isDomain(string $pattern): bool
+    {
+        if (!str_contains($pattern, '.') || strlen($pattern) > 253) {
+            return false;
+        }
+
+        // Если строка состоит только из цифр и точек — это битый IPv4, а не домен
+        if (preg_match('/^[0-9.]+$/', $pattern)) {
+            return false;
+        }
+
+        $labels = explode('.', $pattern);
+
+        // TLD (последний сегмент) не может состоять только из цифр и должен быть минимум 2 символа
+        $tld = end($labels);
+
+        if (ctype_digit($tld) || strlen($tld) < 2) {
+            return false;
+        }
+
+        foreach ($labels as $label) {
+            if ($label === '' || strlen($label) > 63) {
+                return false;
+            }
+
+            if (!preg_match('/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/i', $label)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
