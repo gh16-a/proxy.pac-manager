@@ -8,7 +8,7 @@
         <h1>{{ 'page.preview.subtitle'|trans({'%pac_filename%': pac_filename}) }}</h1>
         <div>
             <button class="btn btn-outline-primary" onclick="copyPac(this,event)">{{ 'page.preview.action.copy'|trans }}</button>
-            <a href="{{ path('app_pac', { token: pac_token, filename: pac_filename, _locale: app.request.locale }) }}" class="btn btn-outline-secondary" target="_blank">{{ 'page.preview.action.open_as_file'|trans }}</a>
+            <a href="{{ path('app_pac', { token: pac_token, filename: pac_filename }) }}" class="btn btn-outline-secondary" target="_blank">{{ 'page.preview.action.open_as_file'|trans }}</a>
         </div>
     </div>
 
