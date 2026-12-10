@@ -38,8 +38,8 @@ class PacRuleType extends AbstractType
                 'class' => ProxyServer::class,
                 'choice_label' => fn(ProxyServer $p) => sprintf('%s (%s)', $p->getName(), $p->getProxyString()),
                 'label' => 'dictionary.proxy',
-                'placeholder' => 'form.rule.placeholder.select_proxy',
-                'constraints' => [new Assert\NotBlank()],
+                'placeholder' => 'form.rule.placeholder.proxy_direct',
+                'required' => false,
             ]);
         }
 

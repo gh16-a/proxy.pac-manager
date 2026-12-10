@@ -8,6 +8,7 @@ use App\Entity\PacRule;
 use App\Entity\ProxyServer;
 use App\Factory\PacRuleFactory;
 use App\Factory\ProxyServerFactory;
+use App\Story\PacRulesStory;
 use App\Story\UsersStory;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -50,8 +51,20 @@ class RuleEditTest extends WebTestCase
 
     public function testEditSavesChanges(): void
     {
-        $this->logInAsAdmin();
         $rule = $this->seedRule('*.corp.example', 1);
+        $this->editSavesChanges($rule);
+    }
+
+    public function testEditSavesChangesForDirectRule(): void
+    {
+        PacRulesStory::load();
+        $rule = PacRulesStory::getRandomDirectRule();
+        $this->editSavesChanges($rule);
+    }
+
+    private function editSavesChanges(PacRule $rule): void
+    {
+        $this->logInAsAdmin();
 
         $url = $this->generateUrl('app_rule_edit', ['id' => $rule->getId()]);
         $crawler = $this->client->request('GET', $url);
@@ -173,8 +186,20 @@ class RuleEditTest extends WebTestCase
 
     public function testDeleteRemovesRule(): void
     {
-        $this->logInAsAdmin();
         $rule = $this->seedRule('*.doomed.example', 1);
+        $this->_deleteRemovesRule($rule);
+    }
+
+    public function testDeleteRemovesDirectRule(): void
+    {
+        PacRulesStory::load();
+        $rule = PacRulesStory::getRandomDirectRule();
+        $this->_deleteRemovesRule($rule);
+    }
+
+    private function _deleteRemovesRule(PacRule $rule): void
+    {
+        $this->logInAsAdmin();
 
         // GET до всего: живая сессия, токен в куках того же клиента
         $indexUrl = $this->generateUrl('app_rule_index');
@@ -211,6 +236,48 @@ class RuleEditTest extends WebTestCase
             $this->em->find(PacRule::class, $rule->getId()),
             'Failed asserting that a rule is not deleted with an invalid CSRF token',
         );
+    }
+
+    public function testIndexContainsDirectRule(): void
+    {
+        $this->logInAsAdmin();
+        PacRulesStory::load();
+        $rule = PacRulesStory::getRandomDirectRule();
+
+        // GET до всего: живая сессия, токен в куках того же клиента
+        $indexUrl = $this->generateUrl('app_rule_index');
+        $crawler = $this->client->request('GET', $indexUrl);
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists(sprintf('tr[data-pattern="%s"]', $rule->getPattern()));
+    }
+
+    public function testClearProxyField(): void
+    {
+        $this->logInAsAdmin();
+
+        PacRulesStory::load();
+        $rule = PacRulesStory::getRandomRule();
+        $proxy = $rule->getProxy();
+        $this->assertContains($rule->getPattern(), array_map(static fn(PacRule $r): string => $r->getPattern(), $proxy->getRules()->toArray()));
+
+        $url = $this->generateUrl('app_rule_edit', ['id' => $rule->getId()]);
+        $crawler = $this->client->request('GET', $url);
+        $form = $crawler->selectButton('Save')->form();
+
+        $prefix = $form->getName(); // 'pac_rule' — берём из реальной формы, а не угадываем
+        $form[$prefix . '[proxy]'] = '';
+        $this->client->submit($form);
+
+        $this->assertResponseRedirects($this->generateUrl('app_rule_index'));
+
+        $this->em->clear();
+        $reloadedRule = $this->em->find(PacRule::class, $rule->getId());
+
+        $this->assertSame($reloadedRule->getPattern(), $rule->getPattern());
+        $this->assertNull($reloadedRule->getProxy());
+
+        $reloadedProxy = $this->em->find(ProxyServer::class, $proxy->getId());
+        $this->assertNotContains($rule->getPattern(), array_map(static fn(PacRule $r): string => $r->getPattern(), $reloadedProxy->getRules()->toArray()));
     }
 
     // --- помощники ---

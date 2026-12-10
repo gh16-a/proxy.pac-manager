@@ -37,7 +37,7 @@ class ProxyServer
     /**
      * @var Collection<int, PacRule>
      */
-    #[ORM\OneToMany(targetEntity: PacRule::class, mappedBy: 'proxy', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OneToMany(targetEntity: PacRule::class, mappedBy: 'proxy', cascade: ['persist'])]
     #[ORM\OrderBy(['priority' => 'ASC'])]
     private Collection $rules;
 

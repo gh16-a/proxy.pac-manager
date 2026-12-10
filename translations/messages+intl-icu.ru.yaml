@@ -83,6 +83,7 @@ form:
       pattern: 'например, *.example.com'
       test_host: 'Проверка: введите хост, например mail.example.com'
       select_proxy: '— выберите —'
+      proxy_direct: 'DIRECT (без прокси)'
     popup:
       onDelete: 'Удалить правило?'
     test:

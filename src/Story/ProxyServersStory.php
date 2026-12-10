@@ -17,19 +17,19 @@ final class ProxyServersStory extends Story
 
     public function build(): void
     {
-        $this->addState(
+        $this->addToPool(
             self::INACTIVE,
             ProxyServerFactory::new()->inactive()->createMany(2, static fn(): array => [
                 'rules' => PacRuleFactory::new()->many(3),
             ]),
         );
 
-        $this->addState(
+        $this->addToPool(
             self::NO_RULES,
             ProxyServerFactory::createMany(2),
         );
 
-        $this->addState(
+        $this->addToPool(
             self::WITH_RULES,
             ProxyServerFactory::createMany(3, static fn(): array => [
                 'rules' => PacRuleFactory::new()->many(7),
@@ -37,18 +37,18 @@ final class ProxyServersStory extends Story
         );
     }
 
-    public function getRandomProxyServerWithRules(): ProxyServer
+    public static function getRandomProxyServerWithRules(): ProxyServer
     {
-        return $this->getRandom(self::WITH_RULES);
+        return self::getRandom(self::WITH_RULES);
     }
 
-    public function getRandomProxyServerWithEmptyRules(): ProxyServer
+    public static function getRandomProxyServerWithEmptyRules(): ProxyServer
     {
-        return $this->getRandom(self::NO_RULES);
+        return self::getRandom(self::NO_RULES);
     }
 
-    public function getRandomInactiveProxyServer(): ProxyServer
+    public static function getRandomInactiveProxyServer(): ProxyServer
     {
-        return $this->getRandom(self::INACTIVE);
+        return self::getRandom(self::INACTIVE);
     }
 }

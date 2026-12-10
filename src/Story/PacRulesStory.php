@@ -12,6 +12,7 @@ use Zenstruck\Foundry\Story;
 final class PacRulesStory extends Story
 {
     public const POOL = 'rule-pool';
+    public const POOL_DIRECT = 'rules-direct';
 
     public function build(): void
     {
@@ -40,10 +41,17 @@ final class PacRulesStory extends Story
         $this->addToPool(self::POOL, PacRuleFactory::createMany(5, [
             'proxy' => ProxyServerFactory::new()->inactive()->createOne(),
         ]));
+
+        $this->addToPool(self::POOL_DIRECT, PacRuleFactory::new()->direct()->many(5));
     }
 
-    public function getRandomRules(): PacRule
+    public static function getRandomRule(): PacRule
     {
-        return $this->getRandom(self::POOL);
+        return self::getRandom(self::POOL);
+    }
+
+    public static function getRandomDirectRule(): PacRule
+    {
+        return self::getRandom(self::POOL_DIRECT);
     }
 }
