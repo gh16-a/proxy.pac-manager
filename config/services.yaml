@@ -14,6 +14,8 @@ services:
     App\Service\VersionService:
         arguments:
             $version: '%env(string:APP_VERSION)%'
+    App\Contracts\PacGeneratorInterface: '@App\Service\PacGenerator'
+
 parameters:
     app.pac_token: '%env(PAC_TOKEN)%'
     app.pac.filename: '%env(string:PAC_FILENAME)%'
