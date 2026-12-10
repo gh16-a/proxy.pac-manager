@@ -38,7 +38,7 @@ class PacGenerator implements PacGeneratorInterface
          * Формат: `[тип => [ [pattern => [proxyString, ...]] ]]`, где:
          * - тип: одно из значений {@see PatternType}
          * - pattern: {@see PacRule::$pattern}
-         * - proxyString: результат {@see \App\Entity\ProxyServer::getProxyString()}
+         * - proxyString: результат {@see \App\Entity\PacRule::getProxyString()}
          *
          * Пример 1: `['net_cidr' => [
          *                  [proxy.chain.where.rule' => ['proxy host1:1234', 'proxy host2:4321']], ] ]`
@@ -51,13 +51,12 @@ class PacGenerator implements PacGeneratorInterface
          */
         $patternGroups = [];
         while ($rule = array_shift($rules)) {
-            $proxy = $rule->getProxy();
-
-            if (!$proxy || !$proxy->isActive()) {
+            if ($rule->getProxy()?->isActive() === false) {
                 continue;
             }
+
             // в текущей реализации прокси для одинаковых шаблонов объединяются в одном условии и для него создается цепочка прокси
-            $patternGroups[$rule->getPatternType()->value]['fake_group_of_' . $rule->getPattern()][$rule->getPattern()][] = $proxy->getProxyString();
+            $patternGroups[$rule->getPatternType()->value]['fake_group_of_' . $rule->getPattern()][$rule->getPattern()][] = $rule->getTarget();
         }
 
         /** @var array<int, PatternType> $inNetIsAddedJsScriptTypes проверки, требующие dnsResolve(), помещаются послеостальных правил */

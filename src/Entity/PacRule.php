@@ -29,7 +29,7 @@ class PacRule
     private int $priority = 100;
 
     #[ORM\ManyToOne(targetEntity: ProxyServer::class, inversedBy: 'rules')]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
     private ?ProxyServer $proxy = null;
 
     #[ORM\Column(type: 'datetime_immutable', options: ['default' => 'CURRENT_TIMESTAMP'])]
@@ -72,6 +72,11 @@ class PacRule
     public function getProxy(): ?ProxyServer
     {
         return $this->proxy;
+    }
+
+    public function getTarget(): ?string
+    {
+        return $this->proxy?->getProxyString() ?? 'DIRECT';
     }
 
     public function setProxy(?ProxyServer $proxy): static

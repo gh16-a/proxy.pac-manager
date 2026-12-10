@@ -24,7 +24,9 @@
         <tr data-pattern="{{ rule.pattern }}">
             <td>{{ rule.priority }}</td>
             <td><code>{{ rule.pattern }}</code></td>
-            <td>{{ rule.proxy.name }} <span class="text-muted">({{ rule.proxy.host }}:{{ rule.proxy.port }})</span></td>
+            <td>
+                {% if rule.proxy %}{{ rule.proxy.name }}<span class="text-muted"> ({{ rule.proxy.host }}:{{ rule.proxy.port }})</span{% else %}{{ rule.target }}{% endif %}
+            </td>
             <td class="text-end">
                 <a class="btn btn-sm btn-outline-primary" href="{{ path('app_rule_edit', {id: rule.id}) }}">{{ 'action.edit'|trans }}</a>
                 <form method="post" action="{{ path('app_rule_delete', {id: rule.id}) }}" class="delete-form d-inline">

@@ -85,6 +85,7 @@ form:
       pattern: 'e.g. *.example.com'
       test_host: 'Test: enter a host, e.g. mail.example.com'
       select_proxy: '— choose —'
+      proxy_direct: 'DIRECT (without proxy)'
     popup:
       onDelete: 'Delete this rule?'
     test:
