@@ -19,6 +19,8 @@ services:
 parameters:
     app.pac_token: '%env(PAC_TOKEN)%'
     app.pac.filename: '%env(string:PAC_FILENAME)%'
+    env(PAC_BYPASS_LOCAL): 'true'
+    app.pac.bypass_local: '%env(bool:PAC_BYPASS_LOCAL)%'
 
 when@dev:
     services:

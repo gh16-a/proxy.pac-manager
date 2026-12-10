@@ -119,9 +119,9 @@ class PacGeneratorTest extends TestCase
         ])->generate();
 
         $this->assertStringContainsString('isPlainHostName(host)', $content);
-        $this->assertStringContainsString('shExpMatch(host, "localhost")', $content);
-        $this->assertStringContainsString('shExpMatch(host, "127.*")', $content);
-        $this->assertStringContainsString('169.254.0.0', $content);
+        $this->assertStringContainsString('host === "localhost"', $content);
+        $this->assertStringContainsString('shExpMatch(host, "*.localhost")', $content);
+        $this->assertStringContainsString('host === "::1"', $content);
         $this->_assertDnsResolvingUsage($content);
     }
 
