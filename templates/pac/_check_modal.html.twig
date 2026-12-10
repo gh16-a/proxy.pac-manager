@@ -33,6 +33,6 @@
 </div>
 
 <script src="{{ asset('js/pac-check.js') }}" 
-    data-pac-url="{{ path('app_pac', { token: pac_token, filename: pac_filename, _locale: app.request.locale }) }}"
+    data-pac-url="{{ path('app_pac', { token: pac_token, filename: pac_filename }) }}"
     data-dictionary-url="{{ path('api_proxy_dictionary') }}">
 </script>

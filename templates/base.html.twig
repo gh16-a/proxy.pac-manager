@@ -20,7 +20,7 @@
         <a class="nav-link text-light" href="{{ path('app_proxy_index') }}">{{ 'base.menu.proxies'|trans }}</a>
         <a class="nav-link text-light" href="{{ path('app_rule_index') }}">{{ 'base.menu.rules'|trans }}</a>
         {% if is_granted('ROLE_ADMIN') %}
-            <a href="{{ path('app_pac', { token: pac_token, filename: pac_filename, _locale: app.request.locale }) }}">{{ 'base.menu.pacFile'|trans }}</a>
+            <a href="{{ path('app_pac', { token: pac_token, filename: pac_filename }) }}">{{ 'base.menu.pacFile'|trans }}</a>
             <a class="nav-link text-light" href="{{ path('app_pac_import') }}">{{ 'base.menu.import_pac_file'|trans }}</a>
         {% endif %}
         {% if app.user %}

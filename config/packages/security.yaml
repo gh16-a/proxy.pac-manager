@@ -33,7 +33,7 @@ security:
     access_control:
         # статика и профайлер — как обычно
         - { path: ^/(_(profiler|wdt)|assets)/, roles: PUBLIC_ACCESS }
-        - { path: ^/(ru|en)/pac/, roles: PUBLIC_ACCESS } 
+        - { path: ^/pac/, roles: PUBLIC_ACCESS } 
         - { path: ^/(ru|en)/login$, roles: PUBLIC_ACCESS }
         - { path: ^/(ru|en)/api/health$, roles: PUBLIC_ACCESS }
         - { path: ^/(ru|en)/api/, roles: ROLE_USER }

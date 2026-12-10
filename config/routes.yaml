@@ -4,9 +4,15 @@ root_redirect:
     defaults:
         route: app_login
         permanent: false
+
+pac_public:
+    resource: ../src/Controller/PacController.php
+    type: attribute
     
 controllers:
     resource: ../src/Controller/
+    exclude:
+        - ../src/Controller/PacController.php
     type: attribute
     prefix: '/{_locale}'
     requirements:
