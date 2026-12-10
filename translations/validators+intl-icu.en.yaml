@@ -9,3 +9,6 @@ form:
       invalid: 'Port must be between 1 and 65535.'
     comment:
       too_long: 'Comment must not exceed 255 characters.'
+  rule:
+    pattern:
+      invalid: 'Invalid expression'
