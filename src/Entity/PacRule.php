@@ -8,6 +8,8 @@ use App\Enum\PatternType;
 use App\ValueObject\TypedPattern;
 use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 #[ORM\Entity]
 class PacRule
@@ -107,5 +109,23 @@ class PacRule
     public function getPatternType(): PatternType
     {
         return $this->pattern->getType();
+    }
+
+    #[Assert\Callback]
+    public function validatePattern(ExecutionContextInterface $context): void
+    {
+        if ($this->getPattern() === '') {
+            $context->buildViolation('This value should not be blank.')
+                ->atPath('pattern')
+                ->addViolation();
+
+            return;
+        }
+
+        if ($this->getPatternType() === PatternType::Unknown) {
+            $context->buildViolation('form.rule.pattern.invalid')
+                ->atPath('pattern')
+                ->addViolation();
+        }
     }
 }
