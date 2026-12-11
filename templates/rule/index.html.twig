@@ -4,11 +4,14 @@
 <h1 class="h3 mb-3">{{ 'page.rules.subtitle'|trans }}</h1>
 
 {{ form_start(form) }}
-        <div class="row g-2 align-items-end">
+    <div class="row g-2 align-items-start"">
         <div class="col-md-3">{{ form_row(form.pattern) }}</div>
         <div class="col-md-4">{{ form_row(form.proxy) }}</div>
         <div class="col-md-2">{{ form_row(form.priority) }}</div>
-        <div class="col-md-2"><button class="btn btn-primary">{{ 'action.add' | trans}}</button></div>
+        <div class="col-md-3 mb-3">
+            <label class="form-label d-none d-md-block" aria-hidden="true">&nbsp;</label>
+            <button class="btn btn-primary">{{ 'action.add' | trans}}</button>
+        </div>
     </div>
 {{ form_end(form) }}
 
