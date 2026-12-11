@@ -31,66 +31,42 @@ class PacGenerator implements PacGeneratorInterface
 
     public function generate(): string
     {
-        $rules = $this->em->getRepository(PacRule::class)
-            ->findAllWithProxyOrderedByPriority();
-
-        /**
-         * Группы правил.
-         *
-         * Формат: `[тип => [ [pattern => [proxyString, ...]] ]]`, где:
-         * - тип: одно из значений {@see PatternType}
-         * - pattern: {@see PacRule::$pattern}
-         * - proxyString: результат {@see \App\Entity\PacRule::getProxyString()}
-         *
-         * Пример 1: `['net_cidr' => [
-         *                  [proxy.chain.where.rule' => ['proxy host1:1234', 'proxy host2:4321']], ] ]`
-         *
-         * Пример 2: `['net_cidr' => [
-         *                  ['same.where.rule' => ['proxy host1:1234']],
-         *                  ['same.where.rule' => ['proxy host2:4321']], ] ]`
-         *
-         * @var array<string, array<int, array<string, string[]>>>
-         */
-        $patternGroups = [];
-        while ($rule = array_shift($rules)) {
-            if ($rule->getProxy()?->isActive() === false) {
-                continue;
-            }
-
-            // в текущей реализации прокси для одинаковых шаблонов объединяются в одном условии и для него создается цепочка прокси
-            $patternGroups[$rule->getPatternType()->value]['fake_group_of_' . $rule->getPattern()][$rule->getPattern()][] = $rule->getTarget();
-        }
-
-        /** @var array<int, PatternType> $inNetIsAddedJsScriptTypes проверки, требующие dnsResolve(), помещаются послеостальных правил */
-        $inNetIsAddedJsScriptTypes = [
+        /** @var array<int, PatternType> $endRulesTypes проверки, требующие dnsResolve(), помещаются послеостальных правил */
+        $endRulesTypes = [
             PatternType::NetCidr,
             PatternType::NetMask,
             PatternType::NetIpv4,
         ];
 
-        // ключи из $inNetIsAddedJsScriptTypes перемещаем в конец списка (для js проверок после dnsResolve(host))
-        $patternGroups = (static fn(array $patternGroups, array $filterType): array => array_diff_key($patternGroups, $filterType) + array_intersect_key($patternGroups, $filterType))(
-            $patternGroups,
-            array_combine(
-                array_map(
-                    static fn(PatternType $p): string => $p->value,
-                    $inNetIsAddedJsScriptTypes,
-                ),
-                array_pad(
-                    [],
-                    count($inNetIsAddedJsScriptTypes),
-                    [],
-                ),
-            )
+        /** @var PacRule[] $resortedRules часть типов правил перенесена в конец списка */
+        $resortedRules = (function (array $rules, array $endListFilter) {
+            $rulesGroups = array_reduce(
+                $rules,
+                function (array $carry, PacRule $r) use ($endListFilter): array {
+                    if (in_array($r->getPatternType(), $endListFilter, true)) {
+                        $carry['after'][] = $r;
+                    } else {
+                        $carry['before'][] = $r;
+                    }
+
+                    return $carry;
+                },
+                [],
+            );
+
+            return array_merge($rulesGroups['before'] ?? [], $rulesGroups['after'] ?? []);
+        })(
+            $this->em->getRepository(PacRule::class)->findActiveForPacGeneration(),
+            $endRulesTypes
         );
 
         $isJsActivatedResolveIp = false;
         $body = [];
 
-        foreach ($patternGroups as $groupType => $patterns) {
+        while ($rule = array_shift($resortedRules)) {
             if (
                 !$isJsActivatedResolveIp
-                && in_array(PatternType::from($groupType), $inNetIsAddedJsScriptTypes, true)
+                && in_array($rule->getPatternType(), $endRulesTypes, true)
             ) {
                 // once adding script when catched type
                 $isJsActivatedResolveIp = true;
@@ -107,21 +83,13 @@ class PacGenerator implements PacGeneratorInterface
 js;
             }
 
-            foreach ($patterns as $patternData) {
-                foreach ($patternData as $pattern => $proxyStrings) {
-                    $targetStrings = join('; ', array_filter($proxyStrings) ?: [$this->defaultTarget]);
-
-                    $body[] = sprintf(
-                        '    if (%s) { return %s; }',
-                        $this->patternExpression->transform($pattern, PatternType::from($groupType)),
-                        // цепочка прокси
-                        json_encode($targetStrings, JSON_UNESCAPED_SLASHES),
-                    );
-                }
-            }
-            unset($patternGroups[$groupType]);
+            $body[] = sprintf(
+                '    if (%s) { return %s; }',
+                $this->patternExpression->transform($rule->getPattern(), $rule->getPatternType()),
+                // цепочка прокси
+                json_encode($rule->getTarget(), JSON_UNESCAPED_SLASHES),
+            );
         }
-        unset($patternGroups);
 
         $lastModified = $this->lastModified()?->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM) ?? '-';
 

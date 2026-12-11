@@ -94,9 +94,8 @@ class PacControllerTest extends WebTestCase
         $content = $this->client->getResponse()->getContent();
         $this->assertStringContainsString('FindProxyForURL', $content);
         $this->assertStringContainsString('shExpMatch(host, "?.some.host")', $content);
-        $this->assertStringContainsString('PROXY 10.0.1.1:3128', $content);
-        $this->assertStringContainsString('PROXY 11.0.1.1:3128', $content);
-        $this->assertStringContainsString('PROXY 10.0.1.1:3128; PROXY 11.0.1.1:3128', $content);
+        $this->assertStringContainsString('return "PROXY 10.0.1.1:3128"', $content);
+        $this->assertStringContainsString('return "PROXY 11.0.1.1:3128"', $content);
     }
 
     public function testChainPriorityPacContentHeadersAndBody(): void
@@ -116,9 +115,8 @@ class PacControllerTest extends WebTestCase
         $content = $this->client->getResponse()->getContent();
         $this->assertStringContainsString('FindProxyForURL', $content);
         $this->assertStringContainsString('shExpMatch(host, "?.some.host")', $content);
-        $this->assertStringContainsString('PROXY 10.0.1.1:3128', $content);
-        $this->assertStringContainsString('PROXY 11.0.1.1:3128', $content);
-        $this->assertStringContainsString('PROXY 11.0.1.1:3128; PROXY 10.0.1.1:3128', $content);
+        $this->assertStringContainsString('return "PROXY 10.0.1.1:3128"', $content);
+        $this->assertStringContainsString('return "PROXY 11.0.1.1:3128"', $content);
     }
 
     public function testPacWithWrongFilenameIs404(): void

@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use SortDirection;
 
 #[ORM\Entity]
 #[ORM\HasLifecycleCallbacks]
@@ -39,7 +40,7 @@ class ProxyServer
      * @var Collection<int, PacRule>
      */
     #[ORM\OneToMany(targetEntity: PacRule::class, mappedBy: 'proxy', cascade: ['persist'])]
-    #[ORM\OrderBy(['priority' => 'ASC'])]
+    #[ORM\OrderBy(['priority' => SortDirection::Ascending])]
     private Collection $rules;
 
     #[ORM\Column(type: 'datetime_immutable', options: ['default' => 'CURRENT_TIMESTAMP'])]
