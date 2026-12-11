@@ -33,6 +33,7 @@
         "symfony/css-selector": "7.4.*",
         "symfony/dom-crawler": "7.4.*",
         "symfony/phpunit-bridge": "^8.1",
+        "symfony/web-profiler-bundle": "7.4.*",
         "zenstruck/foundry": "^2.17"
     },
     "autoload": {
