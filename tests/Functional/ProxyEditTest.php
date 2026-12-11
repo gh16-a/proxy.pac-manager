@@ -74,7 +74,7 @@ class ProxyEditTest extends WebTestCase
         $this->assertResponseRedirects($url);
 
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $saved = $em->getRepository(PacRule::class)->findBy([], ['id' => 'ASC']);
+        $saved = $em->getRepository(PacRule::class)->findAllWithProxyOrderedByPriority();
 
         $this->assertCount(2, $saved);
         $this->assertSame('*.added-via-test.local', end($saved)->getPattern());

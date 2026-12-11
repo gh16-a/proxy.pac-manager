@@ -41,7 +41,7 @@ class PacRuleController extends AbstractController
         }
 
         return $this->render('rule/index.html.twig', [
-            'rules' => $this->em->getRepository(PacRule::class)->findBy([], ['priority' => 'ASC', 'id' => 'ASC']),
+            'rules' => $this->em->getRepository(PacRule::class)->findAllWithProxyOrderedByPriority(),
             'form' => $form,
         ]);
     }
