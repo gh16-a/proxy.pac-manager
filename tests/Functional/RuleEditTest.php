@@ -57,8 +57,7 @@ class RuleEditTest extends WebTestCase
 
     public function testEditSavesChangesForDirectRule(): void
     {
-        PacRulesStory::load();
-        $rule = PacRulesStory::getRandomDirectRule();
+        $rule = PacRuleFactory::new()->direct()->createOne();
         $this->editSavesChanges($rule);
     }
 
