@@ -21,11 +21,25 @@
     <thead><tr><th>{{ 'form.rule.priority' | trans}}</th><th>{{ 'form.rule.pattern' | trans}}</th><th>{{ 'dictionary.proxy' | trans}}</th><th></th></tr></thead>
     <tbody>
     {% for rule in rules %}
+        {% set inactiveProxy = rule.proxy and not rule.proxy.isActive %}
         <tr data-pattern="{{ rule.pattern }}">
             <td>{{ rule.priority }}</td>
             <td><code>{{ rule.pattern }}</code></td>
             <td>
-                {% if rule.proxy %}{{ rule.proxy.name }}<span class="text-muted"> ({{ rule.proxy.host }}:{{ rule.proxy.port }})</span{% else %}{{ rule.target }}{% endif %}
+                {% if rule.proxy %}
+                        <span class="d-inline-flex align-items-center gap-2 text-body-secondary" 
+                                data-bs-toggle="tooltip" 
+                                title="{{ (inactiveProxy ? 'state.proxy.inactive' : 'state.proxy.active') | trans }}"
+                                style="cursor: help;">
+                            <!-- кружок статуса (Online/Offline) -->
+                            <span class="d-inline-block rounded-circle flex-shrink-0 {{ inactiveProxy ? "bg-secondary" : "bg-success" }}" style="width: 10px; height: 10px;"></span>
+                            <span class="">{{ rule.proxy.name }}
+                                <span class="text-muted {{ inactiveProxy ? "text-decoration-line-through fst-italic" }}"> ({{ rule.proxy.host }}:{{ rule.proxy.port }})</span>
+                            </span>
+                        </span>
+                {% else %}
+                    {{ rule.target }}
+                {% endif %}
             </td>
             <td class="text-end">
                 <a class="btn btn-sm btn-outline-primary" href="{{ path('app_rule_edit', {id: rule.id}) }}">{{ 'action.edit'|trans }}</a>

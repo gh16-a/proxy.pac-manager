@@ -57,6 +57,9 @@ action:
 
 state:
   edit: 'Редактирование'
+  proxy:
+    inactive: 'Выключен'
+    active: 'Включен'
 
 dictionary:
   proxy: 'Прокси'

@@ -59,6 +59,9 @@ action:
 
 state:
   edit: 'Editing'
+  proxy:
+    inactive: 'Inactive'
+    active: 'Active'
 
 dictionary:
   proxy: 'Proxy'
