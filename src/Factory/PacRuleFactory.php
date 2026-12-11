@@ -39,6 +39,11 @@ final class PacRuleFactory extends PersistentProxyObjectFactory
         return $this->with(['proxy' => $proxy]);
     }
 
+    public function direct(): self
+    {
+        return $this->with(['proxy' => null]);
+    }
+
     public function ipv4(): static
     {
         return $this->with(fn(): array => [

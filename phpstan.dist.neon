@@ -21,8 +21,5 @@ parameters:
     doctrine:
         objectManagerLoader: tools/phpstan/object-manager.php
 
-    ignoreErrors:
-        -
-            identifier: doctrine.associationType
-            path: src/Entity/PacRule.php
+    ignoreErrors: []
 

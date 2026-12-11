@@ -8,6 +8,7 @@ use App\Entity\ProxyServer;
 use App\Factory\PacRuleFactory;
 use App\Factory\ProxyServerFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use Locale;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
@@ -32,14 +33,17 @@ class PacControllerTest extends WebTestCase
         $this->em = $this->client->getContainer()->get(EntityManagerInterface::class);
     }
 
-    private function pacUrl(): string
+    private function pacUrl(?string $token = null, ?string $filename = null): string
     {
-        return '/en/pac/' . static::getContainer()->getParameter('app.pac_token') . '/' . static::getContainer()->getParameter('app.pac.filename');
+        return static::getContainer()->get('router')->generate('app_pac', [
+            'token' => $token ?? static::getContainer()->getParameter('app.pac_token'),
+            'filename' => $filename ?? static::getContainer()->getParameter('app.pac.filename'),
+        ]);
     }
 
     public function testPacRequiresToken(): void
     {
-        $this->client->request('GET', '/en/pac/wrong-token/proxy.pac');
+        $this->client->request('GET', $this->pacUrl(token: 'wrong-token'));
         $this->assertResponseStatusCodeSame(404);
     }
 
@@ -90,9 +94,8 @@ class PacControllerTest extends WebTestCase
         $content = $this->client->getResponse()->getContent();
         $this->assertStringContainsString('FindProxyForURL', $content);
         $this->assertStringContainsString('shExpMatch(host, "?.some.host")', $content);
-        $this->assertStringContainsString('PROXY 10.0.1.1:3128', $content);
-        $this->assertStringContainsString('PROXY 11.0.1.1:3128', $content);
-        $this->assertStringContainsString('PROXY 10.0.1.1:3128; PROXY 11.0.1.1:3128', $content);
+        $this->assertStringContainsString('return "PROXY 10.0.1.1:3128"', $content);
+        $this->assertStringContainsString('return "PROXY 11.0.1.1:3128"', $content);
     }
 
     public function testChainPriorityPacContentHeadersAndBody(): void
@@ -112,9 +115,8 @@ class PacControllerTest extends WebTestCase
         $content = $this->client->getResponse()->getContent();
         $this->assertStringContainsString('FindProxyForURL', $content);
         $this->assertStringContainsString('shExpMatch(host, "?.some.host")', $content);
-        $this->assertStringContainsString('PROXY 10.0.1.1:3128', $content);
-        $this->assertStringContainsString('PROXY 11.0.1.1:3128', $content);
-        $this->assertStringContainsString('PROXY 11.0.1.1:3128; PROXY 10.0.1.1:3128', $content);
+        $this->assertStringContainsString('return "PROXY 10.0.1.1:3128"', $content);
+        $this->assertStringContainsString('return "PROXY 11.0.1.1:3128"', $content);
     }
 
     public function testPacWithWrongFilenameIs404(): void
@@ -142,7 +144,12 @@ class PacControllerTest extends WebTestCase
         $this->client->request('GET', $this->pacUrl());
         $endpointContent = $this->client->getResponse()->getContent();
 
-        $crawler = $this->client->request('GET', $this->generateUrl('app_pac_preview'));
+        $crawler = $this->client->request('GET', $this->generateUrl(
+            'app_pac_preview',
+            [
+                '_locale' => Locale::getDefault(), // == locale of /pac/{token}/proxy.pac
+            ],
+        ));
         $previewContent = $crawler->filter('#pac-content')->text();
 
         $normalize = fn(string $s): string => trim((string) preg_replace('/\s+/', ' ', $s));

@@ -8,6 +8,7 @@ use App\Entity\PacRule;
 use App\Entity\ProxyServer;
 use App\Factory\PacRuleFactory;
 use App\Factory\ProxyServerFactory;
+use App\Story\ProxyServersStory;
 use App\Story\UsersStory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -73,7 +74,7 @@ class ProxyEditTest extends WebTestCase
         $this->assertResponseRedirects($url);
 
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $saved = $em->getRepository(PacRule::class)->findBy([], ['id' => 'ASC']);
+        $saved = $em->getRepository(PacRule::class)->findAllWithProxyOrderedByPriority();
 
         $this->assertCount(2, $saved);
         $this->assertSame('*.added-via-test.local', end($saved)->getPattern());
@@ -81,12 +82,14 @@ class ProxyEditTest extends WebTestCase
         $this->assertSame('SOCKS5', end($saved)->getProxy()->getScheme());
     }
 
-    public function testRemovingRuleDeletesIt(): void
+    public function testRemovingRuleOnlyUnlinkinItFromRules(): void
     {
         $this->logInAsAdmin();
-        $proxy = $this->seedProxy('corp', '10.0.2.1', 3128, [
-            ['doomed.example', 1],
-        ]);
+
+        ProxyServersStory::load();
+
+        $proxy = ProxyServersStory::getRandomProxyServerWithRules();
+        $rule = (static fn(array $arr): PacRule => $arr[0])($proxy->getRules()->toArray());
 
         $url = $this->generateUrl('app_proxy_edit', ['id' => $proxy->getId()]);
         $crawler = $this->client->request('GET', $url);
@@ -103,11 +106,12 @@ class ProxyEditTest extends WebTestCase
 
         self::ensureKernelShutdown();
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $this->assertCount(
-            0,
-            $em->getRepository(PacRule::class)->findAll(),
-            'Failed asserting that a rule missing from the submitted data was deleted',
-        );
+
+        $reloadedProxy = $em->find(ProxyServer::class, $proxy->getId());
+        $this->assertNotContains($rule->getPattern(), array_map(static fn(PacRule $r): string => $r->getPattern(), $reloadedProxy->getRules()->toArray()));
+
+        $reloadedRule = $em->find(PacRule::class, $rule->getId());
+        $this->assertNull($reloadedRule->getProxy(), 'Failed asserting that a rule missing from the submitted data has now proxy field value equals null');
     }
 
     public function testSubmittingWithForeignOriginIsRejected(): void

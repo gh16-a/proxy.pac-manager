@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Enum\PatternType;
+use App\Repository\PacRuleRepository;
 use App\ValueObject\TypedPattern;
 use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: PacRuleRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 class PacRule
 {
     #[ORM\Id, ORM\GeneratedValue(strategy: 'SEQUENCE'), ORM\Column]
@@ -27,7 +31,7 @@ class PacRule
     private int $priority = 100;
 
     #[ORM\ManyToOne(targetEntity: ProxyServer::class, inversedBy: 'rules')]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
     private ?ProxyServer $proxy = null;
 
     #[ORM\Column(type: 'datetime_immutable', options: ['default' => 'CURRENT_TIMESTAMP'])]
@@ -35,6 +39,7 @@ class PacRule
 
     public function __construct()
     {
+        $this->pattern = new TypedPattern('');
         $this->touchUpdatedAt();
     }
 
@@ -50,7 +55,12 @@ class PacRule
 
     public function setPattern(string $pattern): static
     {
-        $this->pattern = new TypedPattern(mb_strtolower(trim($pattern), 'UTF-8'));
+        $normalized = mb_strtolower(trim($pattern), 'UTF-8');
+
+        if ($this->pattern->getValue() !== $normalized) {
+            $this->touchUpdatedAt();
+            $this->pattern = new TypedPattern($normalized);
+        }
 
         return $this;
     }
@@ -70,6 +80,11 @@ class PacRule
     public function getProxy(): ?ProxyServer
     {
         return $this->proxy;
+    }
+
+    public function getTarget(): ?string
+    {
+        return $this->proxy?->getProxyString() ?? 'DIRECT';
     }
 
     public function setProxy(?ProxyServer $proxy): static
@@ -97,7 +112,6 @@ class PacRule
         return $this->updatedAt;
     }
 
-    #[ORM\PrePersist]
     #[ORM\PreUpdate]
     public function touchUpdatedAt(): void
     {
@@ -107,5 +121,23 @@ class PacRule
     public function getPatternType(): PatternType
     {
         return $this->pattern->getType();
+    }
+
+    #[Assert\Callback]
+    public function validatePattern(ExecutionContextInterface $context): void
+    {
+        if ($this->getPattern() === '') {
+            $context->buildViolation('This value should not be blank.')
+                ->atPath('pattern')
+                ->addViolation();
+
+            return;
+        }
+
+        if ($this->getPatternType() === PatternType::Unknown) {
+            $context->buildViolation('form.rule.pattern.invalid')
+                ->atPath('pattern')
+                ->addViolation();
+        }
     }
 }
