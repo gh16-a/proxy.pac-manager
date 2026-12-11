@@ -9,11 +9,14 @@ use App\Entity\ProxyServer;
 use App\Factory\PacRuleFactory;
 use App\Factory\ProxyServerFactory;
 use App\Story\UsersStory;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
+
+use function Zenstruck\Foundry\force;
 
 class RuleEditTest extends WebTestCase
 {
@@ -51,7 +54,7 @@ class RuleEditTest extends WebTestCase
     {
         $this->logInAsAdmin();
         $rule = $this->seedRule('*.corp.example', 1);
-
+        $savedRuleUpdatedAt = $rule->getUpdatedAt();
         $url = $this->generateUrl('app_rule_edit', ['id' => $rule->getId()]);
         $crawler = $this->client->request('GET', $url);
         $form = $crawler->selectButton('Save')->form();
@@ -67,6 +70,7 @@ class RuleEditTest extends WebTestCase
         $reloaded = $this->em->find(PacRule::class, $rule->getId());
         $this->assertSame('*.changed.example', $reloaded->getPattern());
         $this->assertSame(5, $reloaded->getPriority());
+        $this->assertNotEquals($savedRuleUpdatedAt, $reloaded->getUpdatedAt());
     }
 
     public function testEditSavesChangesAsLowerCase(): void
@@ -176,6 +180,7 @@ class RuleEditTest extends WebTestCase
                 'name' => 'test-main',
                 'host' => '10.0.1.1',
                 'port' => 3128,
+                'updatedAt' => force(new DateTimeImmutable('-15 seconds')),
             ]);
 
         $rule = PacRuleFactory::new()
@@ -183,6 +188,7 @@ class RuleEditTest extends WebTestCase
             ->createOne([
                 'pattern' => $pattern,
                 'priority' => $priority,
+                'updatedAt' => force(new DateTimeImmutable('-10 seconds')),
             ]);
 
         return $rule;

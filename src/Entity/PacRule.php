@@ -10,6 +10,7 @@ use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 class PacRule
 {
     #[ORM\Id, ORM\GeneratedValue(strategy: 'SEQUENCE'), ORM\Column]
@@ -35,6 +36,7 @@ class PacRule
 
     public function __construct()
     {
+        $this->pattern = new TypedPattern('');
         $this->touchUpdatedAt();
     }
 
@@ -50,7 +52,12 @@ class PacRule
 
     public function setPattern(string $pattern): static
     {
-        $this->pattern = new TypedPattern(mb_strtolower(trim($pattern), 'UTF-8'));
+        $normalized = mb_strtolower(trim($pattern), 'UTF-8');
+
+        if ($this->pattern->getValue() !== $normalized) {
+            $this->touchUpdatedAt();
+            $this->pattern = new TypedPattern($normalized);
+        }
 
         return $this;
     }
@@ -97,7 +104,6 @@ class PacRule
         return $this->updatedAt;
     }
 
-    #[ORM\PrePersist]
     #[ORM\PreUpdate]
     public function touchUpdatedAt(): void
     {
