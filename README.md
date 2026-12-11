@@ -649,7 +649,7 @@ docker compose exec php php bin/console dbal:run-sql "SELECT id, name, host, por
 
 ## Версия
 
-Текущая версия: `v1.0.1`  
+Текущая версия: `v1.2.1`  
 Версия задаётся в переменной окружения `APP_VERSION` и доступна:
 
 - в футере веб-интерфейса;

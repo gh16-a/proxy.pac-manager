@@ -661,7 +661,7 @@ providing a real surname is not required.
 
 ## Version
 
-Current version: `v1.0.1`
+Current version: `v1.2.1`
 The version is set by the `APP_VERSION` environment variable and is available:
 
 - in the web interface footer;
