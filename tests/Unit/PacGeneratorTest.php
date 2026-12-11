@@ -8,6 +8,7 @@ use App\Entity\PacRule;
 use App\Entity\ProxyServer;
 use App\Factory\PacRuleFactory;
 use App\Factory\ProxyServerFactory;
+use App\Repository\PacRuleRepository;
 use App\Service\Contracts\PatternExpressionInterface;
 use App\Service\PacGenerator;
 use App\Service\Tools\PatternExpression;
@@ -145,7 +146,7 @@ class PacGeneratorTest extends TestCase
 
         // мок учитывает orderBy — как реальный репозиторий из базы
         $content = $this->newGenerator([
-            'em' => $this->createEm([$proxy], [$second, $first], sortByPriority: true),
+            'em' => $this->createEm([$proxy], [$second, $first]),
         ])->generate();
 
         $posHigh = strpos($content, 'high.example.com');
@@ -305,7 +306,7 @@ class PacGeneratorTest extends TestCase
         );
 
         $content = $this->newGenerator([
-            'em' => $this->createEm(rules: $rules, sortByPriority: true),
+            'em' => $this->createEm(rules: $rules),
         ])->generate();
 
         foreach ($rules as $r) {
@@ -417,19 +418,17 @@ class PacGeneratorTest extends TestCase
      * @param ProxyServer[] $proxies
      * @param PacRule[] $rules
      */
-    private function createEm(array $proxies = [], array $rules = [], bool $sortByPriority = false): EntityManagerInterface
+    private function createEm(array $proxies = [], array $rules = []): EntityManagerInterface
     {
         $proxyRepo = $this->createStub(EntityRepository::class);
         $proxyRepo->method('findBy')->willReturn($proxies);
 
-        $ruleRepo = $this->createStub(EntityRepository::class);
-        $ruleRepo->method('findBy')->willReturnCallback(
-            function (array $criteria, array $orderBy = []) use ($rules, $sortByPriority) {
+        $ruleRepo = $this->createMock(PacRuleRepository::class);
+        $ruleRepo->expects($this->never())->method('findBy');
+        $ruleRepo->method('findAllWithProxyOrderedByPriority')->willReturnCallback(
+            function () use ($rules) {
                 $items = $rules;
-
-                if ($sortByPriority) {
-                    usort($items, fn(PacRule $a, PacRule $b) => $a->getPriority() <=> $b->getPriority());
-                }
+                usort($items, fn(PacRule $a, PacRule $b) => $a->getPriority() <=> $b->getPriority());
 
                 return $items;
             },

@@ -10,6 +10,7 @@ use App\Factory\PacRuleFactory;
 use App\Factory\ProxyServerFactory;
 use App\Story\PacRulesStory;
 use App\Story\UsersStory;
+use App\Tests\Contracts\DatabaseQueryAssertions;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -21,25 +22,29 @@ class RuleEditTest extends WebTestCase
 {
     use ResetDatabase;
     use Factories;
+    use DatabaseQueryAssertions;
 
     private KernelBrowser $client;
     private EntityManagerInterface $em;
 
     protected function setUp(): void
     {
-        self::ensureKernelShutdown();
-
-        $this->client = static::createClient();
-        $this->em = $this->client->getContainer()->get(EntityManagerInterface::class);
+        UsersStory::load();
+        //$this->clearTestKernel();
     }
 
     public function testEditPageRenders(): void
     {
-        $this->logInAsAdmin();
         $rule = $this->seedRule('*.corp.example', 1);
 
+        $this->clearTestKernel();
+
+        $this->logInAsAdmin();
         $url = $this->generateUrl('app_rule_edit', ['id' => $rule->getId()]);
-        $crawler = $this->client->request('GET', $url);
+
+        $crawler = $this->profiledRequest($this->client, 'GET', $url);
+        //dump($this->getLastQueries($this->client));
+        $this->assertLessThanOrEqual(4, $this->getLastQueryCount($this->client));
 
         $this->assertResponseIsSuccessful();
         $patternInput = $crawler->filter('input[name$="[pattern]"]');
@@ -64,6 +69,8 @@ class RuleEditTest extends WebTestCase
 
     private function editSavesChanges(PacRule $rule): void
     {
+        $this->clearTestKernel();
+
         $this->logInAsAdmin();
 
         $url = $this->generateUrl('app_rule_edit', ['id' => $rule->getId()]);
@@ -77,7 +84,7 @@ class RuleEditTest extends WebTestCase
 
         $this->assertResponseRedirects($this->generateUrl('app_rule_index'));
 
-        $this->em->clear();
+        $this->clearTestKernel();
         $reloaded = $this->em->find(PacRule::class, $rule->getId());
         $this->assertSame('*.changed.example', $reloaded->getPattern());
         $this->assertSame(5, $reloaded->getPriority());
@@ -85,8 +92,10 @@ class RuleEditTest extends WebTestCase
 
     public function testEditSavesChangesAsLowerCase(): void
     {
-        $this->logInAsAdmin();
         $rule = $this->seedRule('*.corp.example', 1);
+
+        $this->clearTestKernel();
+        $this->logInAsAdmin();
 
         $url = $this->generateUrl('app_rule_edit', ['id' => $rule->getId()]);
         $crawler = $this->client->request('GET', $url);
@@ -99,7 +108,7 @@ class RuleEditTest extends WebTestCase
 
         $this->assertResponseRedirects($this->generateUrl('app_rule_index'));
 
-        $this->em->clear();
+        $this->clearTestKernel();
         $reloaded = $this->em->find(PacRule::class, $rule->getId());
         $this->assertSame('*.changed.example', $reloaded->getPattern());
         $this->assertSame(5, $reloaded->getPriority());
@@ -107,8 +116,11 @@ class RuleEditTest extends WebTestCase
 
     public function testEmptyPatternIsRejected(): void
     {
-        $this->logInAsAdmin();
         $rule = $this->seedRule('*.corp.example', 1);
+
+        $this->clearTestKernel();
+
+        $this->logInAsAdmin();
 
         $url = $this->generateUrl('app_rule_edit', ['id' => $rule->getId()]);
         $crawler = $this->client->request('GET', $url);
@@ -132,7 +144,7 @@ class RuleEditTest extends WebTestCase
         $message = $translator->trans('This value should not be blank.', [], 'validators');
         $this->assertStringContainsString($message, $this->client->getResponse()->getContent());
 
-        $this->em->clear();
+        $this->clearTestKernel();
         $reloaded = $this->em->find(PacRule::class, $rule->getId());
         $this->assertSame('*.corp.example', $reloaded->getPattern());
     }
@@ -153,9 +165,12 @@ class RuleEditTest extends WebTestCase
     #[DataProvider('invalidPatternOptions')]
     public function testInvalidPatternIsRejected(string $targetPattern): void
     {
-        $this->logInAsAdmin();
         $rule = $this->seedRule('2.4.5.6', 1);
         $pattern = $rule->getPattern();
+
+        $this->clearTestKernel();
+
+        $this->logInAsAdmin();
 
         $url = $this->generateUrl('app_rule_edit', ['id' => $rule->getId()]);
         $crawler = $this->client->request('GET', $url);
@@ -179,7 +194,7 @@ class RuleEditTest extends WebTestCase
         $message = $translator->trans('form.rule.pattern.invalid', [], 'validators');
         $this->assertStringContainsString($message, $this->client->getResponse()->getContent());
 
-        $this->em->clear();
+        $this->clearTestKernel();
         $reloaded = $this->em->find(PacRule::class, $rule->getId());
         $this->assertSame($pattern, $reloaded->getPattern(), 'Unexpected rule changes');
     }
@@ -187,6 +202,7 @@ class RuleEditTest extends WebTestCase
     public function testDeleteRemovesRule(): void
     {
         $rule = $this->seedRule('*.doomed.example', 1);
+
         $this->_deleteRemovesRule($rule);
     }
 
@@ -194,11 +210,13 @@ class RuleEditTest extends WebTestCase
     {
         PacRulesStory::load();
         $rule = PacRulesStory::getRandomDirectRule();
+
         $this->_deleteRemovesRule($rule);
     }
 
     private function _deleteRemovesRule(PacRule $rule): void
     {
+        $this->clearTestKernel();
         $this->logInAsAdmin();
 
         // GET до всего: живая сессия, токен в куках того же клиента
@@ -215,18 +233,19 @@ class RuleEditTest extends WebTestCase
         $this->client->request('POST', $url, ['_token' => $token]);
         $this->assertResponseRedirects($indexUrl);
 
-        self::ensureKernelShutdown();
-        $em = static::getContainer()->get(EntityManagerInterface::class);
+        // self::shutdownKernel();
+
         $this->assertNull(
-            $em->find(PacRule::class, $rule->getId()),
+            $this->em->find(PacRule::class, $rule->getId()),
             'Failed asserting that the rule is deleted from the database',
         );
     }
 
     public function testDeleteWithoutCsrfIsRejected(): void
     {
-        $this->logInAsAdmin();
         $rule = $this->seedRule('*.safe.example', 1);
+        $this->clearTestKernel();
+        $this->logInAsAdmin();
 
         $url = $this->generateUrl('app_rule_delete', ['id' => $rule->getId()]);
         $this->client->request('POST', $url, ['_token' => 'wrong']);
@@ -240,8 +259,11 @@ class RuleEditTest extends WebTestCase
 
     public function testIndexContainsDirectRule(): void
     {
-        $this->logInAsAdmin();
         PacRulesStory::load();
+
+        $this->clearTestKernel();
+        $this->logInAsAdmin();
+
         $rule = PacRulesStory::getRandomDirectRule();
 
         // GET до всего: живая сессия, токен в куках того же клиента
@@ -253,10 +275,12 @@ class RuleEditTest extends WebTestCase
 
     public function testClearProxyField(): void
     {
-        $this->logInAsAdmin();
-
         PacRulesStory::load();
         $rule = PacRulesStory::getRandomRule();
+
+        $this->clearTestKernel();
+        $this->logInAsAdmin();
+
         $proxy = $rule->getProxy();
         $this->assertContains($rule->getPattern(), array_map(static fn(PacRule $r): string => $r->getPattern(), $proxy->getRules()->toArray()));
 
@@ -305,8 +329,6 @@ class RuleEditTest extends WebTestCase
 
     private function logInAsAdmin(): void
     {
-        UsersStory::load();
-
         $this->client->loginUser(UsersStory::getAdmin());
     }
 
@@ -316,5 +338,24 @@ class RuleEditTest extends WebTestCase
     private function generateUrl(string $route, array $params = []): string
     {
         return static::getContainer()->get('router')->generate($route, $params + ['_locale' => $_ENV['APP_LOCALE']]);
+    }
+
+    private function clearTestKernel(): static
+    {
+        self::ensureKernelShutdown();
+
+        $this->bindClient();
+        $this->bindEm();
+
+        return $this;
+    }
+
+    private function bindClient(): void
+    {
+        $this->client = static::createClient();
+    }
+    private function bindEm(): void
+    {
+        $this->em = $this->client->getContainer()->get(EntityManagerInterface::class);
     }
 }

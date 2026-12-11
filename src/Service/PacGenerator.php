@@ -32,7 +32,7 @@ class PacGenerator implements PacGeneratorInterface
     public function generate(): string
     {
         $rules = $this->em->getRepository(PacRule::class)
-            ->findBy([], ['priority' => 'ASC', 'id' => 'ASC']);
+            ->findAllWithProxyOrderedByPriority();
 
         /**
          * Группы правил.
