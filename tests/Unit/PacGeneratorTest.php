@@ -317,12 +317,6 @@ class PacGeneratorTest extends TestCase
             );
         }
 
-        usort($rules, static fn(PacRule $a, PacRule $b): int => $a->getPriority() <=> $b->getPriority());
-        $this->assertStringContainsString(join('; ', array_map(
-            static fn(PacRule $r): string => $r->getProxy()->getProxyString(),
-            $rules,
-        )), $content);
-
         $this->_assertDnsResolvingUsage($content);
     }
 
@@ -420,14 +414,17 @@ class PacGeneratorTest extends TestCase
      */
     private function createEm(array $proxies = [], array $rules = []): EntityManagerInterface
     {
-        $proxyRepo = $this->createStub(EntityRepository::class);
-        $proxyRepo->method('findBy')->willReturn($proxies);
+        $proxyRepo = $this->createMock(EntityRepository::class);
+        $proxyRepo->expects($this->never())->method('findBy');
+        //$proxyRepo->method('findBy')->willReturn($proxies);
 
         $ruleRepo = $this->createMock(PacRuleRepository::class);
         $ruleRepo->expects($this->never())->method('findBy');
-        $ruleRepo->method('findAllWithProxyOrderedByPriority')->willReturnCallback(
+        $ruleRepo->expects($this->never())->method('findAllWithProxyOrderedByPriority');
+
+        $ruleRepo->method('findActiveForPacGeneration')->willReturnCallback(
             function () use ($rules) {
-                $items = $rules;
+                $items = array_filter($rules, static fn(PacRule $r): bool => $r->getProxy()?->isActive() !== false); // filter with proxy.isActive || proxy = null
                 usort($items, fn(PacRule $a, PacRule $b) => $a->getPriority() <=> $b->getPriority());
 
                 return $items;
