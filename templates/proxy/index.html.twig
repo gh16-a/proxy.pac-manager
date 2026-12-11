@@ -4,16 +4,22 @@
 <h1 class="h3 mb-3">{{ 'page.list.title'| trans }}</h1>
 
 {{ form_start(form) }}
-    <div class="row g-2 align-items-end">
+    <div class="row g-2 align-items-start">
         <div class="col-md-2">{{ form_row(form.name ) }}</div>
-        <div class="col-md-3">{{ form_row(form.host) }}</div>
+        <div class="col-md-2">{{ form_row(form.host) }}</div>
         <div class="col-md-1">{{ form_row(form.port) }}</div>
-        <div class="col-md-3">{{ form_row(form.comment) }}</div>
-        <div class="col-md-1">{{ form_row(form.active) }}</div>
-        <div class="col-md-1">{{ form_row(form.scheme) }}</div>
-    </div>
-    <div class="row">
-        <div class="col-md-1"><button class="btn btn-primary">{{ 'action.add'| trans }}</button></div>
+        <div class="col-md-2">{{ form_row(form.comment) }}</div>
+        <div class="col-md-2">{{ form_row(form.scheme) }}</div>
+        <div class="col-md-1">
+            <label class="form-label d-none d-md-block" aria-hidden="true">&nbsp;</label>
+            <div class="d-flex align-items-center" style="min-height: 38px;">
+                {{ form_row(form.active, {'row_attr': {'class': 'mb-0'}}) }}
+            </div>
+        </div>
+        <div class="col-md-2 mb-3">
+            <label class="form-label d-none d-md-block" aria-hidden="true">&nbsp;</label>
+            <button class="btn btn-primary">{{ 'action.add'| trans }}</button>
+        </div>
     </div>
 {{ form_end(form) }}
 
