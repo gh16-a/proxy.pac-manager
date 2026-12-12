@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Enum\SchemeType;
 use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -33,8 +34,8 @@ class ProxyServer
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $comment = null;
 
-    #[ORM\Column(type: 'string', length: 16, options: ['default' => 'PROXY'])]
-    private string $scheme = 'PROXY';
+    #[ORM\Column(length: 16, enumType: SchemeType::class)]
+    private SchemeType $scheme = SchemeType::Proxy;
 
     /**
      * @var Collection<int, PacRule>
@@ -119,15 +120,15 @@ class ProxyServer
 
     public function getProxyString(): string
     {
-        return sprintf('%s %s:%d', $this->scheme, $this->host, $this->port);
+        return sprintf('%s %s:%d', $this->scheme->value, $this->host, $this->port);
     }
 
-    public function getScheme(): string
+    public function getScheme(): SchemeType
     {
         return $this->scheme;
     }
 
-    public function setScheme(string $scheme): self
+    public function setScheme(SchemeType $scheme): self
     {
         $this->scheme = $scheme;
 
