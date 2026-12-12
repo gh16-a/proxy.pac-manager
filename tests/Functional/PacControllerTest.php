@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional;
 
 use App\Entity\ProxyServer;
+use App\Enum\SchemeType;
 use App\Factory\PacRuleFactory;
 use App\Factory\ProxyServerFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -51,14 +52,14 @@ class PacControllerTest extends WebTestCase
     {
         $this->addProxy(
             name: 'somename',
-            scheme: 'PROXY',
+            scheme: SchemeType::Proxy,
             host: '10.0.1.1',
             port: 3128,
         )
             ->addRule('*.internal.local', 10)
             ->addProxy(
                 name: 'somename2',
-                scheme: 'PROXY',
+                scheme: SchemeType::Proxy,
                 host: '10.0.1.11',
                 port: 3128,
             )
@@ -80,9 +81,9 @@ class PacControllerTest extends WebTestCase
     public function testChainPacContentHeadersAndBody(): void
     {
         $this
-            ->addProxy('chain-1', '10.0.1.1', 3128, 'PROXY', true)
+            ->addProxy('chain-1', '10.0.1.1', 3128, SchemeType::Proxy, true)
             ->addRule('?.some.host', 1)
-            ->addProxy('chain-2', '11.0.1.1', 3128, 'PROXY', true)
+            ->addProxy('chain-2', '11.0.1.1', 3128, SchemeType::Proxy, true)
             ->addRule('?.some.host', 3)
             ->flushEm();
 
@@ -101,9 +102,9 @@ class PacControllerTest extends WebTestCase
     public function testChainPriorityPacContentHeadersAndBody(): void
     {
         $this
-            ->addProxy('chain-2', '10.0.1.1', 3128, 'PROXY', true)
+            ->addProxy('chain-2', '10.0.1.1', 3128, SchemeType::Proxy, true)
             ->addRule('?.some.host', 33)
-            ->addProxy('chain-1', '11.0.1.1', 3128, 'PROXY', true)
+            ->addProxy('chain-1', '11.0.1.1', 3128, SchemeType::Proxy, true)
             ->addRule('?.some.host', 3)
             ->flushEm();
 
@@ -164,7 +165,7 @@ class PacControllerTest extends WebTestCase
     private function seedProxy(): void
     {
         $this
-            ->addProxy('test-main', '10.0.1.1', 3128, 'PROXY', true)
+            ->addProxy('test-main', '10.0.1.1', 3128, SchemeType::Proxy, true)
             ->addRule('*.internal.local', 1)
             ->flushEm();
     }
@@ -200,7 +201,7 @@ class PacControllerTest extends WebTestCase
         return static::getContainer()->get('router')->generate($route, $params + ['_locale' => $_ENV['APP_LOCALE']]);
     }
 
-    private function addProxy(string $name, string $host, int $port, string $scheme = 'PROXY', bool $isActive = true): self
+    private function addProxy(string $name, string $host, int $port, SchemeType $scheme = SchemeType::Proxy, bool $isActive = true): self
     {
         /** @var ProxyServer $proxy */
         $proxy = ProxyServerFactory::createOne([

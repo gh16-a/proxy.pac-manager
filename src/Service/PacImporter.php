@@ -25,12 +25,12 @@ class PacImporter
         $existing = [];
 
         foreach ($this->em->getRepository(ProxyServer::class)->findAll() as $p) {
-            $existing[$p->getScheme() . '-' . $p->getHost() . ':' . $p->getPort()] = $p;
+            $existing[$p->getScheme()->value . '-' . $p->getHost() . ':' . $p->getPort()] = $p;
         }
 
         // при создании новых прокси
         foreach ($result->proxies as ['host' => $host, 'port' => $port, 'scheme' => $scheme]) {
-            $key = $scheme . '-' . $host . ':' . $port;
+            $key = $scheme->value . '-' . $host . ':' . $port;
 
             if (isset($existing[$key])) {
                 continue;
@@ -53,7 +53,7 @@ class PacImporter
             ->getQuery()->getSingleScalarResult();
 
         foreach ($result->rules as ['pattern' => $pattern, 'host' => $host, 'port' => $port, 'scheme' => $scheme]) {
-            $proxy = $existing[$scheme . '-' . $host . ':' . $port];
+            $proxy = $existing[$scheme->value . '-' . $host . ':' . $port];
 
             // пропускаем, если такое правило у этого прокси уже есть
             $dup = $this->em->getRepository(PacRule::class)->findOneBy([

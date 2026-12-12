@@ -6,6 +6,7 @@ namespace App\Tests\Unit;
 
 use App\Entity\PacRule;
 use App\Entity\ProxyServer;
+use App\Enum\SchemeType;
 use App\Factory\PacRuleFactory;
 use App\Factory\ProxyServerFactory;
 use App\Repository\PacRuleRepository;
@@ -45,7 +46,7 @@ class PacGeneratorTest extends TestCase
             'name' => 'main',
             'host' => '10.0.0.5',
             'port' => 3128,
-            'scheme' => 'PROXY',
+            'scheme' => SchemeType::Proxy,
         ]);
         $content = $this->newGenerator(['proxies' => [$proxy]])->generate();
 
@@ -60,7 +61,7 @@ class PacGeneratorTest extends TestCase
             'name' => 'main',
             'host' => '10.0.0.5',
             'port' => 3128,
-            'scheme' => 'PROXY',
+            'scheme' => SchemeType::Proxy,
         ]);
         $rule = $this->makeRule([
             'pattern' => '*.example.com',
@@ -87,7 +88,7 @@ class PacGeneratorTest extends TestCase
             'name' => 'main',
             'host' => '10.0.0.5',
             'port' => 3128,
-            'scheme' => 'PROXY',
+            'scheme' => SchemeType::Proxy,
         ]);
         $rule = $this->makeRule([
             'pattern' => 'example.org',
@@ -378,7 +379,7 @@ class PacGeneratorTest extends TestCase
     // --- помощники ---
     /**
      * @param array{
-     *      scheme? : string,
+     *      SchemeType? : string,
      *      name? : string,
      *      host? : string,
      *      port? : int,

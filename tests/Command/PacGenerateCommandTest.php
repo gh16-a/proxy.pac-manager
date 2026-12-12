@@ -99,14 +99,14 @@ class PacGenerateCommandTest extends KernelTestCase
 
         $proxyTargets = array_filter(
             array_map(
-                static fn(ProxyServer $p): mixed => $p->isActive() ? "{$p->getScheme()} {$p->getHost()}:{$p->getPort()}" : null,
+                static fn(ProxyServer $p): mixed => $p->isActive() ? "{$p->getScheme()->value} {$p->getHost()}:{$p->getPort()}" : null,
                 $proxies,
             ),
         );
 
         $inactiveProxyTargets = array_filter(
             array_map(
-                static fn(ProxyServer $p): mixed => !$p->isActive() ? "{$p->getScheme()} {$p->getHost()}:{$p->getPort()}" : null,
+                static fn(ProxyServer $p): mixed => !$p->isActive() ? "{$p->getScheme()->value} {$p->getHost()}:{$p->getPort()}" : null,
                 $proxies,
             ),
         );

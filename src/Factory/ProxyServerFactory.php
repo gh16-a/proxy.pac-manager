@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Factory;
 
 use App\Entity\ProxyServer;
+use App\Enum\SchemeType;
 use Zenstruck\Foundry\Persistence\PersistentProxyObjectFactory;
 
 /**
@@ -25,13 +26,7 @@ final class ProxyServerFactory extends PersistentProxyObjectFactory
             'name' => self::faker()->unique()->safeColorName(),
             'host' => self::faker()->unique()->domainName(),
             'port' => self::faker()->unique()->numberBetween(1000, 4000),
-            'scheme' => self::faker()->randomElement([
-                'PROXY',
-                'HTTP',
-                'HTTPS',
-                'SOCKS4',
-                'SOCKS5',
-            ]),
+            'scheme' => self::faker()->randomElement(SchemeType::cases()),
             'comment' => self::faker()->unique()->sentence(4),
         ];
     }
