@@ -65,7 +65,7 @@ class ProxyServerType extends AbstractType
                 ],
                 'attr' => ['class' => 'form-select'],
                 'empty_data' => 'PROXY',
-                'constraints' => [new Assert\Choice(['PROXY', 'HTTPS', 'SOCKS', 'SOCKS5'])],
+                'constraints' => [new Assert\Choice(choices : ['PROXY', 'HTTPS', 'SOCKS', 'SOCKS5'])],
             ]);
 
         if ($options['add_active']) {
