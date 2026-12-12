@@ -21,8 +21,10 @@ parameters:
     app.pac.filename: '%env(string:PAC_FILENAME)%'
     env(PAC_BYPASS_LOCAL): 'true'
     app.pac.bypass_local: '%env(bool:PAC_BYPASS_LOCAL)%'
+    env(PAC_CACHE_ENABLED): 'true'
+    app.pac.cache_enabled: '%env(bool:PAC_CACHE_ENABLED)%'
 
-when@dev:
+when@dev: &dev_services
     services:
         _defaults:
             autowire: true
@@ -34,14 +36,17 @@ when@dev:
         App\Story\:
             resource: '../src/Story/'
 
-when@test:
-    services:
-        _defaults:
-            autowire: true
-            autoconfigure: true
+        cache.adapter.null:
+            class: Symfony\Component\Cache\Adapter\NullAdapter
 
-        App\Factory\:
-            resource: '../src/Factory/'
+        App\Service\CachedPacGenerator:
+            decorates: App\Service\PacGenerator
+            arguments:
+                $cache: "@=parameter('app.pac.cache_enabled') ? service('cache.app') : service('cache.adapter.null')"
 
-        App\Story\:
-            resource: '../src/Story/'
+        App\EventListener\PacCacheInvalidatorListener:
+            arguments:
+                $cache: "@=parameter('app.pac.cache_enabled') ? service('cache.app') : service('cache.adapter.null')"
+
+when@test: *dev_services
+
