@@ -53,10 +53,14 @@ class ProxyServerType extends AbstractType
                 'allow_delete' => true,
                 'by_reference' => false,   // чтобы вызывались addRule/removeRule
                 'prototype' => true,
-                'label' => 'dictionary.domains',
+                'label' => false,
+                'entry_options' => [
+                    'label' => false,
+                ],
             ])
             ->add('scheme', ChoiceType::class, [
                 'label' => 'form.proxy.scheme',
+                'choice_translation_domain' => false,
                 'choices' => [
                     'HTTP (PROXY)' => 'PROXY',
                     'HTTPS' => 'HTTPS',
