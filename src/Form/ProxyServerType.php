@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Form;
 
 use App\Entity\ProxyServer;
+use App\Enum\SchemeType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
-use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -53,19 +54,19 @@ class ProxyServerType extends AbstractType
                 'allow_delete' => true,
                 'by_reference' => false,   // чтобы вызывались addRule/removeRule
                 'prototype' => true,
-                'label' => 'dictionary.domains',
-            ])
-            ->add('scheme', ChoiceType::class, [
-                'label' => 'form.proxy.scheme',
-                'choices' => [
-                    'HTTP (PROXY)' => 'PROXY',
-                    'HTTPS' => 'HTTPS',
-                    'SOCKS4' => 'SOCKS',
-                    'SOCKS5' => 'SOCKS5',
+                'label' => false,
+                'entry_options' => [
+                    'label' => false,
                 ],
+            ])
+            ->add('scheme', EnumType::class, [
+                'label' => 'form.proxy.scheme',
+                'choice_translation_domain' => false,
+                'class' => SchemeType::class,
+                'choice_label' => static fn(SchemeType $scheme): string => $scheme->label(),
                 'attr' => ['class' => 'form-select'],
-                'empty_data' => 'PROXY',
-                'constraints' => [new Assert\Choice(['PROXY', 'HTTPS', 'SOCKS', 'SOCKS5'])],
+                'empty_data' => SchemeType::Proxy,
+                'constraints' => [new Assert\Choice(choices: SchemeType::cases())],
             ]);
 
         if ($options['add_active']) {

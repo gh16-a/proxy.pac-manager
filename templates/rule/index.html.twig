@@ -20,8 +20,24 @@
     <div id="test-result" class="text-muted small mt-1"></div>
 </div>
 
-<table class="table table-striped mt-3" id="rule-table">
-    <thead><tr><th>{{ 'form.rule.priority' | trans}}</th><th>{{ 'form.rule.pattern' | trans}}</th><th>{{ 'dictionary.proxy' | trans}}</th><th></th></tr></thead>
+<table class="table table-striped mt-3" id="rule-table" data-sort-col="0" data-sort-dir="asc">
+    <thead>
+        <tr>
+            <th style="cursor: pointer; user-select: none;" onclick="lib.ui.table.sorter(this,0)">
+                {{ 'form.rule.priority' | trans}}
+                <span class="sort-icon text-primary small">▲</span>
+            </th>
+            <th style="cursor: pointer; user-select: none;" onclick="lib.ui.table.sorter(this,1)">
+                {{ 'form.rule.pattern' | trans}}
+                <span class="sort-icon text-body-secondary small">⇅</span>
+            </th>
+            <th style="cursor: pointer; user-select: none;" onclick="lib.ui.table.sorter(this,2)">
+                {{ 'dictionary.proxy' | trans}}
+                <span class="sort-icon text-body-secondary small">⇅</span>
+            </th>
+            <th></th>
+        </tr>
+    </thead>
     <tbody>
     {% for rule in rules %}
         {% set inactiveProxy = rule.proxy and not rule.proxy.isActive %}
@@ -69,6 +85,7 @@
 
 {% block js %}
 <script src="{{ asset('js/lib-net.js') }}" defer></script>
+<script src="{{ asset('js/lib-ui-table.js') }}" defer></script>
 <script>
 $(function () {
     $('.delete-form').on('submit', function (e) {

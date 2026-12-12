@@ -6,6 +6,7 @@ namespace App\Tests\Functional;
 
 use App\Entity\PacRule;
 use App\Entity\ProxyServer;
+use App\Enum\SchemeType;
 use App\Factory\PacRuleFactory;
 use App\Factory\ProxyServerFactory;
 use App\Story\ProxyServersStory;
@@ -35,7 +36,7 @@ class ProxyEditTest extends WebTestCase
         $this->logInAsAdmin();
         $proxy = $this->seedProxy('corp', '10.0.2.1', 3128, [
             ['*.corp.example', 1],
-        ], type: 'SOCKS5');
+        ], type: SchemeType::Socks5);
 
         $url = $this->generateUrl('app_proxy_edit', ['id' => $proxy->getId()]);
         $crawler = $this->client->request('GET', $url);
@@ -55,7 +56,7 @@ class ProxyEditTest extends WebTestCase
         $this->logInAsAdmin();
         $proxy = $this->seedProxy('corp', '10.0.2.1', 3128, [
             ['existing.example', 1],
-        ], type: 'SOCKS5');
+        ], type: SchemeType::Socks5);
 
         $url = $this->generateUrl('app_proxy_edit', ['id' => $proxy->getId()]);
         $crawler = $this->client->request('GET', $url);
@@ -79,7 +80,7 @@ class ProxyEditTest extends WebTestCase
         $this->assertCount(2, $saved);
         $this->assertSame('*.added-via-test.local', end($saved)->getPattern());
         $this->assertSame($proxy->getId(), end($saved)->getProxy()->getId());
-        $this->assertSame('SOCKS5', end($saved)->getProxy()->getScheme());
+        $this->assertSame(SchemeType::Socks5, end($saved)->getProxy()->getScheme());
     }
 
     public function testRemovingRuleOnlyUnlinkinItFromRules(): void
@@ -127,7 +128,7 @@ class ProxyEditTest extends WebTestCase
                 'name' => 'corp',
                 'host' => '10.0.9.9',
                 'port' => '3128',
-                'scheme' => 'PROXY',
+                'scheme' => SchemeType::Proxy->value,
                 '_token' => 'definitely-invalid-token',
             ],
         ], [], ['HTTP_ORIGIN' => 'https://evil.example']);
@@ -148,7 +149,7 @@ class ProxyEditTest extends WebTestCase
     /**
      * @param array<int, array{string, int}> $rules
      */
-    private function seedProxy(string $name, string $host, int $port, array $rules, string $type = 'PROXY'): ProxyServer
+    private function seedProxy(string $name, string $host, int $port, array $rules, SchemeType $type = SchemeType::Proxy): ProxyServer
     {
         /** @var ProxyServer $proxy */
         $proxy = ProxyServerFactory::new()

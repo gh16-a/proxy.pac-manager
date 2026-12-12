@@ -620,20 +620,12 @@ Migration nuances:
 
 ## Environment variables
 
-An example `.env.local` (not committed to the repository; real values are
-for production only):
+All possible variables are documented in the .env.local.example template file. During installation via make, this file is copied to .env.local, automatically generating random values for sensitive data (such as passwords, secrets, etc.).
 
-```env
-DATABASE_URL="postgresql://db_user:db_password@db:5432/proxy_db?serverVersion=15"
-APP_SECRET="change_this_to_a_random_secret"
-PAC_TOKEN="long-random-token-for-pac-url"
-PAC_FILENAME="proxy.pac"
-APP_VERSION="1.0.1"
-DEFAULT_LOCALE="ru"
+```bash
+make env-init
+make env-setop
 ```
-
-Dummy values are fine for development — real ones are injected at deploy
-time from the server's environment variables.
 
 ## Useful commands
 

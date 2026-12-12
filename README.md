@@ -611,20 +611,14 @@ Entrypoint менять не нужно: ожидание базы в нём п�
 
 ## Переменные окружения
 
-Пример `.env.local` (в репозиторий не коммитится, реальные значения —
-только в продакшене):
+Все возможные переменные описаны  файле шаблоне `.env.local.example`.
+При установке через make этот файл копируется в .env.local с генерацией случайных значений для чувствительных данных (паролей и т.п.) 
 
-```env
-DATABASE_URL="postgresql://db_user:db_password@db:5432/proxy_db?serverVersion=15"
-APP_SECRET="change_this_to_a_random_secret"
-PAC_TOKEN="long-random-token-for-pac-url"
-PAC_FILENAME="proxy.pac"
-APP_VERSION="1.0.1"
-DEFAULT_LOCALE="ru"
+```bash
+make env-init
+make env-setop
 ```
 
-Для разработки можно использовать фиктивные значения — реальные подставляются
-при деплое из переменных окружения сервера.
 
 ## Полезные команды
 

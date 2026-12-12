@@ -6,14 +6,15 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Enum\SchemeType;
 use InvalidArgumentException;
 
 class PacImportResult
 {
-    /** @var array<string, array{host: string, port: int, scheme: string}> */
+    /** @var array<string, array{host: string, port: int, scheme: SchemeType}> */
     public array $proxies = [];
 
-    /** @var array<int, array{pattern: string, host: string, port: int, scheme: string}> */
+    /** @var array<int, array{pattern: string, host: string, port: int, scheme: SchemeType}> */
     public array $rules = [];
 
     /** @var array<int, string> паттерны с DIRECT или без распознанного прокси */
@@ -52,7 +53,9 @@ final class PacFileParser
 
         // \b перед схемой отсекает "myproxy.local"; хост начинается с буквы/цифры;
         // порт — 1–5 цифр; пробел между схемой и хостом только в пределах одной строки
-        $proxyRegex = '/\b(PROXY|HTTPS|SOCKS5?)[ \t]*([A-Za-z0-9][A-Za-z0-9._-]*):(\d{1,5})\b/i';
+
+        $types = join('|', array_map(static fn(SchemeType $s): string => preg_quote($s->value, '/'), SchemeType::cases()));
+        $proxyRegex = '/\b(' . $types . ')[ \t]*([A-Za-z0-9][A-Za-z0-9._-]*):(\d{1,5})\b/i';
 
         foreach ($blocks as $block) {
             $condition = $block[1];
@@ -63,11 +66,11 @@ final class PacFileParser
             $port = null;
 
             if (preg_match($proxyRegex, $returnValue, $pm)) {
-                $scheme = strtoupper($pm[1]);
+                $scheme = SchemeType::tryFromNormalized($pm[1]);
                 $host = $pm[2];
                 $port = (int) $pm[3];
 
-                $key = $scheme . '-' . $host . ':' . $port;
+                $key = ($scheme->value ?? $pm[1]) . '-' . $host . ':' . $port;
                 $result->proxies[$key] = [
                     'host' => $host,
                     'port' => $port,
@@ -103,7 +106,7 @@ final class PacFileParser
             $result->rules,
             function (array $r) use (&$seen): bool {
                 $key = $r['pattern'] . '|'
-                    . $r['scheme'] . '-' . $r['host'] . ':' . $r['port'];
+                    . $r['scheme']->value . '-' . $r['host'] . ':' . $r['port'];
 
                 if (isset($seen[$key])) {
                     return false;

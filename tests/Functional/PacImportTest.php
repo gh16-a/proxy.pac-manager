@@ -6,6 +6,7 @@ namespace App\Tests\Functional;
 
 use App\Entity\PacRule;
 use App\Entity\ProxyServer;
+use App\Enum\SchemeType;
 use App\Story\ProxyServersStory;
 use App\Story\UsersStory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -121,7 +122,7 @@ PAC
         foreach (
             [
                 [
-                    'proxy' => $proxiesRep->findOneBy(['host' => 'srv2', 'port' => 21080, 'scheme' => 'SOCKS5']),
+                    'proxy' => $proxiesRep->findOneBy(['host' => 'srv2', 'port' => 21080, 'scheme' => SchemeType::Socks5]),
                     'newPatterns' => [
                         'googlevideo.com',
                         '.stackoverflow.com',
@@ -129,7 +130,7 @@ PAC
                     ],
                 ],
                 [
-                    'proxy' => $proxiesRep->findOneBy(['host' => 'srv5', 'port' => 51080, 'scheme' => 'SOCKS5']),
+                    'proxy' => $proxiesRep->findOneBy(['host' => 'srv5', 'port' => 51080, 'scheme' => SchemeType::Socks5]),
                     'newPatterns' => [
                         '.facebook.com',
                         '.fbcdn.net',
@@ -153,7 +154,7 @@ PAC
     {
         return array_reduce($proxies, static function (array $carry, ProxyServer $p): array {
             if ($p->isActive()) {
-                $carry['targets'][] = sprintf('%s %s:%d', $p->getScheme(), $p->getHost(), $p->getPort());
+                $carry['targets'][] = sprintf('%s %s:%d', $p->getScheme()->value, $p->getHost(), $p->getPort());
             }
 
             return $carry;
