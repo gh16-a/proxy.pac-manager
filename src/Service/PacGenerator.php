@@ -95,6 +95,7 @@ js;
 
         return implode("\n", [
             "// {$this->pacFilename}" . ' — ' . $this->translator->trans('pac_file.changed_by') . " $lastModified",
+            'var ipRegex = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;',
             'function FindProxyForURL(url, host) {',
             $this->bypassLocal ? $this->getBypasJsScript() : '',
             $this->getIsInNetJsScript(),
@@ -134,22 +135,7 @@ js;
     {
         return <<<js
 
-    var originalDnsResolve = dnsResolve;
-    dnsResolve = (function () {
-        var _cache = {};
-        return function (host) {
-            if (!host) return null;
-            if (Object.prototype.hasOwnProperty.call(_cache, host)) {
-                return _cache[host];
-            }
-            var ip = originalDnsResolve(host);
-            _cache[host] = ip || "";
-            return _cache[host];
-        };
-    })();
-
     function resolveIp(host) {
-        var ipRegex = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
         return ipRegex.test(host) ? host : dnsResolve(host);
     }
     var resolvedIp;

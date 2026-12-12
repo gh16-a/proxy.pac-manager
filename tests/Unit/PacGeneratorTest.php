@@ -476,6 +476,5 @@ class PacGeneratorTest extends TestCase
     private function _assertDnsResolvingUsage(string $content): void
     {
         $this->assertStringContainsString('isInNet=function(host, pattern, mask)', $content);
-        $this->assertStringContainsString('dnsResolve = (function ()', $content);
     }
 }
