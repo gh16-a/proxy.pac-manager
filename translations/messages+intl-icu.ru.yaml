@@ -23,11 +23,17 @@ page:
     action:
       import: 'Импортировать'
       back: 'Назад'
-    desc: 'Парсер распознаёт условия <code>dnsDomainIs</code> и <code>shExpMatch</code>,
-        значения <code>PROXY</code>, <code>SOCKS</code>, <code>SOCKS5</code>, <code>HTTPS</code>.
+    desc: 'Парсер распознаёт условия <code>dnsDomainIs</code>, <code>shExpMatch</code>, <code>isInNet</code>, <code>host == "ip|domain"</code>,
+        значения <code>PROXY</code>, <code>SOCKS4</code>, <code>SOCKS5</code>, <code>HTTP</code>, <code>HTTPS</code>.
         Закомментированные блоки <code>/* ... */</code> игнорируются. Прокси и домены
         добавляются к существующим данным, дубликаты пропускаются.'
     file: 'Файл proxy.pac'
+    errors:
+      title: 'Ошибки'
+      table:
+        message: 'Описание'
+        value: 'Значение'
+        field:    'Поле'
   preview:
     title: 'Содержимое {pac_filename}'
     subtitle: 'Текущий {pac_filename}'

@@ -155,20 +155,21 @@ class RuleEditTest extends WebTestCase
     }
 
     /**
-     * @return array< string, array{targetPattern : string} >
+     * @return array< string, array{targetPattern : string, expectedMessage : string} >
      */
     public static function invalidPatternOptions(): array
     {
-        $r['bad ipv4'] = ['targetPattern' => '4.4.444.33'];
-        $r['bad domain'] = ['targetPattern' => '4.4.1333.33'];
-        $r['bad net/cidr'] = ['targetPattern' => '4.4.144.33/33'];
-        $r['bad net/mask'] = ['targetPattern' => '4.4.144.33/53.43.44.1'];
+        $r['bad ipv4'] = ['targetPattern' => '4.4.444.33', 'expectedMessage' => 'form.rule.pattern.invalid_ipv4'];
+        $r['bad domain'] = ['targetPattern' => '4.4.1333.33', 'expectedMessage' => 'form.rule.pattern.invalid_domain'];
+        $r['bad net/cidr'] = ['targetPattern' => '4.4.144.33/33', 'expectedMessage' => 'form.rule.pattern.invalid_cidr'];
+        $r['bad net/mask'] = ['targetPattern' => '4.4.144.33/53.43.44.1', 'expectedMessage' => 'form.rule.pattern.invalid_netmask'];
+        $r['bad dotted domain'] = ['targetPattern' => '.sdfsa', 'expectedMessage' => 'form.rule.pattern.invalid_dotted_domain'];
 
         return $r;
     }
 
     #[DataProvider('invalidPatternOptions')]
-    public function testInvalidPatternIsRejected(string $targetPattern): void
+    public function testInvalidPatternIsRejected(string $targetPattern, string $expectedMessage): void
     {
         $rule = $this->seedRule('2.4.5.6', 1);
         $pattern = $rule->getPattern();
@@ -195,8 +196,8 @@ class RuleEditTest extends WebTestCase
 
         // ошибка валидации обязана быть видимой пользователю
         $translator = $this->client->getContainer()->get('translator');
-        $translator->setlocale('en');
-        $message = $translator->trans('form.rule.pattern.invalid', [], 'validators');
+        $translator->setlocale($_ENV['APP_LOCALE']);
+        $message = $translator->trans($expectedMessage, [], 'validators');
         $this->assertStringContainsString($message, $this->client->getResponse()->getContent());
 
         $this->clearTestKernel();

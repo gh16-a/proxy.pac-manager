@@ -50,14 +50,14 @@ class PacRule
 
     public function getPattern(): string
     {
-        return $this->pattern->getValue();
+        return $this->pattern->value;
     }
 
     public function setPattern(string $pattern): static
     {
         $normalized = mb_strtolower(trim($pattern), 'UTF-8');
 
-        if ($this->pattern->getValue() !== $normalized) {
+        if ($this->pattern->value !== $normalized) {
             $this->touchUpdatedAt();
             $this->pattern = new TypedPattern($normalized);
         }
@@ -126,16 +126,12 @@ class PacRule
     #[Assert\Callback]
     public function validatePattern(ExecutionContextInterface $context): void
     {
-        if ($this->getPattern() === '') {
-            $context->buildViolation('This value should not be blank.')
-                ->atPath('pattern')
-                ->addViolation();
+        $error = $this->pattern->getPatternTypeError();
 
-            return;
-        }
-
-        if ($this->getPatternType() === PatternType::Unknown) {
-            $context->buildViolation('form.rule.pattern.invalid')
+        if ($error !== null) {
+            $context
+                ->buildViolation($error->getMessage())
+                ->setTranslationDomain($error->getDomain() ?? 'validators')
                 ->atPath('pattern')
                 ->addViolation();
         }

@@ -3,12 +3,28 @@ page:
     select_file: 'Select a proxy.pac file'
 form:
   proxy:
+    scheme:
+        blank: 'Please specify a proxy scheme (e.g., PROXY, HTTP, HTTPS, SOCKS4, SOCKS5).'
     host:
-      required: 'Host is required.'
+        required: 'Host is required.'
+        blank: 'Please enter a proxy host or IP address.'
+        invalid: 'Invalid proxy host or IP address (e.g., 10.0.0.1 or https://example.com).'
     port:
-      invalid: 'Port must be between 1 and 65535.'
+        blank: 'Please enter a proxy port.'
+        range: 'Port must be between 1 and 65535.'
+        invalid: 'Port must be between 1 and 65535.'
     comment:
       too_long: 'Comment must not exceed 255 characters.'
   rule:
     pattern:
-      invalid: 'Invalid expression'
+      blank: 'Please enter a pattern (domain, IP address, subnet, or wildcard).'
+      invalid: 'Invalid pattern. Allowed formats: domain (example.com), subdomains (.example.com), wildcard (*.example.com), IPv4 (10.0.0.1), or CIDR (10.0.0.0/8).'
+      invalid_ipv4: 'Invalid IPv4 address. Example: 192.168.1.1'
+      invalid_cidr: 'Invalid CIDR subnet. Provide a valid IPv4 address and a prefix between 0 and 32 (e.g., 10.0.0.0/8).'
+      invalid_netmask: 'Invalid subnet mask. Provide a valid IPv4 address and netmask (e.g., 192.168.0.0/255.255.0.0).'
+      invalid_dotted_domain: 'Invalid leading-dot domain. Example: .example.com'
+      invalid_domain: 'Invalid domain name. Example: example.com'
+
+import:
+  parser:
+    condition: 'Unrecognized trigger condition'
