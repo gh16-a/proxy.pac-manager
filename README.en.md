@@ -300,10 +300,11 @@ migrations/
 | `app_login` | ANY | `/{_locale}/login` |
 | `app_logout` | ANY | `/{_locale}/logout` |
 
+To get the list of current routes, run `make sf debug:router`.
+
 ## PAC import
 
-The `POST /pac/import` page accepts a file (up to 512 KB) and parses it with
-the `App\Service\PacFileParser` service.
+The `POST /pac/import` page accepts a file (up to 512 KB).
 
 The parser understands the typical PAC file structure:
 
@@ -311,17 +312,22 @@ The parser understands the typical PAC file structure:
 if (dnsDomainIs(host, ".example.com") || shExpMatch(url, "*.foo.com/*")) {
     return "SOCKS5 192.168.0.15:21080";
 }
+if (isInNet(host, "192.168.0.0","255.255.255.0") || host == "192.168.15.15") {
+    return "SOCKS5 192.168.0.15:31080";
+}
 ```
 
 What it recognizes:
 
-- the conditions `dnsDomainIs(host, "...")` and `shExpMatch(url, "...")`;
-- the return values `PROXY`, `HTTPS`, `SOCKS`, `SOCKS5` (a space after the
+- `dnsDomainIs(host, "...")` and `shExpMatch(url, "...")` functions;
+- `isInNet(host, "...", "...")` and `host == "..." ` checks;
+- the return values `PROXY`, `HTTP`, `HTTPS`, `SOCKS4`, `SOCKS5` (a space after the
   keyword may be missing — `return"PROXY ..."` is also accepted);
 - block comments `/* ... */` and single-line `//` comments are ignored
   (the `//` is cut only at a line boundary or after `;`/`}`, so that
   patterns containing slashes are not damaged);
 - `return "DIRECT"` is not imported (a direct connection has no proxy).
+- `isPlainHostName(host)` and `host / !host` checks are ignored
 
 Insertion rules:
 

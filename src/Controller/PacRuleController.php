@@ -96,7 +96,7 @@ class PacRuleController extends AbstractController
                 return $this->redirectToRoute('app_pac_import');
             }
 
-            if (!$result->hasProxies()) {
+            if (!$result->hasData()) {
                 $this->addFlash('error', 'flash.import_file_empty');
 
                 return $this->redirectToRoute('app_pac_import');
@@ -111,6 +111,12 @@ class PacRuleController extends AbstractController
                     '%duplicates%' => $stats['rulesSkipped'],
                 ]),
             );
+
+            $errors = array_merge($result->errors, $stats['errors']);
+
+            if ($errors) {
+                return $this->render('pac/import.html.twig', ['form' => $form, 'errors' => $errors]);
+            }
 
             return $this->redirectToRoute('app_rule_index');
         }

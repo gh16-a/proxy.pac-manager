@@ -24,11 +24,18 @@ page:
       import: 'Import'
       back: 'Back'
       select: 'Select file'
-    desc: 'The parser recognizes <code>dnsDomainIs</code> and <code>shExpMatch</code> conditions,
-        and the <code>PROXY</code>, <code>SOCKS</code>, <code>SOCKS5</code>, <code>HTTPS</code> values.
+    desc: 'The parser recognizes <code>dnsDomainIs</code>,<code>shExpMatch</code>, <code>isInNet</code>, <code>host == "ip|domain"</code> conditions,
+        and the <code>PROXY</code>, <code>SOCKS4</code>, <code>SOCKS5</code>, <code>HTTP</code>, <code>HTTPS</code> values.
         Commented-out <code>/* ... */</code> blocks are ignored. Proxies and domains are added
         to the existing data, duplicates are skipped.'
     file: 'File proxy.pac'
+    errors:
+      title: 'Errors'
+      table:
+        message: 'Message'
+        value: 'Value'
+        field:    'Field'
+
   preview:
     title: '{pac_filename} contents'
     subtitle: 'Current {pac_filename}'
