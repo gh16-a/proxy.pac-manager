@@ -62,7 +62,8 @@ class PacGenerator implements PacGeneratorInterface
 
         $isJsActivatedResolveIp = false;
         $body = [];
-
+        /** @var string $checkedJsVar используемое при подстановке имя переменной для анализа, например, "host","resolvedIp" */
+        $checkedJsVar = 'host';
         while ($rule = array_shift($resortedRules)) {
             if (
                 !$isJsActivatedResolveIp
@@ -70,6 +71,8 @@ class PacGenerator implements PacGeneratorInterface
             ) {
                 // once adding script when catched type
                 $isJsActivatedResolveIp = true;
+                // началась секция проверки после dnsResolve()
+                $checkedJsVar = 'resolvedIp';
                 $body[] = <<<js
     
     if (resolvedIp === undefined) {
@@ -85,7 +88,7 @@ js;
 
             $body[] = sprintf(
                 '    if (%s) { return %s; }',
-                $this->patternExpression->transform($rule->getPattern(), $rule->getPatternType()),
+                $this->patternExpression->transform($rule->getPattern(), $rule->getPatternType(), $checkedJsVar),
                 // цепочка прокси
                 json_encode($rule->getTarget(), JSON_UNESCAPED_SLASHES),
             );
@@ -139,14 +142,6 @@ js;
         return ipRegex.test(host) ? host : dnsResolve(host);
     }
     var resolvedIp;
-
-    var originalIsInNet = isInNet;
-    isInNet=function(host, pattern, mask) {
-        if (resolvedIp === undefined){
-            resolvedIp = resolveIp(host)
-        }
-        return resolvedIp && originalIsInNet(resolvedIp, pattern, mask);
-    };
 
 js;
     }

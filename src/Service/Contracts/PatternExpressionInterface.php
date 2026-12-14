@@ -11,5 +11,5 @@ interface PatternExpressionInterface
     /**
      * генерация шаблона строки условия.
      */
-    public function transform(string $pattern, PatternType $type): string;
+    public function transform(string $pattern, PatternType $type, string $varname = 'host'): string;
 }
