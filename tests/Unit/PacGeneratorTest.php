@@ -209,7 +209,7 @@ class PacGeneratorTest extends TestCase
 
         $this->assertStringContainsString($proxy->getProxyString(), $content);
         $this->assertStringContainsString(
-            sprintf('shExpMatch(host, "%s")', $rule->getPattern()),
+            sprintf('resolvedIp == "%s"', $rule->getPattern()),
             $content,
         );
         $this->_assertDnsResolvingUsage($content);
@@ -339,7 +339,7 @@ class PacGeneratorTest extends TestCase
         $this->assertIsNumeric($prefix);
         $this->assertStringContainsString(
             sprintf(
-                'isInNet(host, "%s", "%s")',
+                'isInNet(resolvedIp, "%s", "%s")',
                 $net,
                 NetMaskHelper::extractFull((int) $prefix),
             ),
@@ -367,7 +367,7 @@ class PacGeneratorTest extends TestCase
         [$net, $prefix] = explode('/', $rule->getPattern());
         $this->assertStringContainsString(
             sprintf(
-                'isInNet(host, "%s", "%s")',
+                'isInNet(resolvedIp, "%s", "%s")',
                 $net,
                 $prefix,
             ),
@@ -476,6 +476,6 @@ class PacGeneratorTest extends TestCase
 
     private function _assertDnsResolvingUsage(string $content): void
     {
-        $this->assertStringContainsString('isInNet=function(host, pattern, mask)', $content);
+        $this->assertStringContainsString('function resolveIp(host) {', $content);
     }
 }
