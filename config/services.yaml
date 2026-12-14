@@ -23,6 +23,8 @@ parameters:
     app.pac.bypass_local: '%env(bool:PAC_BYPASS_LOCAL)%'
     env(PAC_CACHE_ENABLED): 'true'
     app.pac.cache_enabled: '%env(bool:PAC_CACHE_ENABLED)%'
+    env(RESORT_RULES): 'true'
+    app.pac.resort_rules: '%env(bool:RESORT_RULES)%'
 
 when@dev: &dev_services
     services:
