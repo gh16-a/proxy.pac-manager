@@ -11,42 +11,63 @@
     <style>body{padding-top:64px}.table td,.table th{vertical-align:middle}</style>
 </head>
 <body class="min-vh-100 d-flex flex-column">
-<nav class="navbar navbar-dark bg-dark fixed-top px-3">
+<nav class="navbar navbar-dark bg-dark fixed-top px-3 navbar-expand-lg">
     <a class="navbar-brand" href="{{ path('app_proxy_index') }}">PAC Manager v{{ app_version.getVersion() }}
         {% if app_version.isProduction() %}
-            <span class="ms-3">Production</span>
-        {% endif %}</a>
-    <div class="d-flex gap-3 align-items-center">
-        <a class="nav-link text-light" href="{{ path('app_proxy_index') }}">{{ 'base.menu.proxies'|trans }}</a>
-        <a class="nav-link text-light" href="{{ path('app_rule_index') }}">{{ 'base.menu.rules'|trans }}</a>
-        {% if is_granted('ROLE_ADMIN') %}
-            <a href="{{ path('app_pac', { token: pac_token, filename: pac_filename }) }}">{{ 'base.menu.pacFile'|trans }}</a>
-            <a class="nav-link text-light" href="{{ path('app_pac_import') }}">{{ 'base.menu.import_pac_file'|trans }}</a>
+            <span class="badge bg-danger ms-2">Production</span>
         {% endif %}
-        {% if app.user %}
-            <a class="nav-link text-light" href="{{ path('app_pac_preview') }}">{{ 'base.menu.pac_contents'|trans({'%pac_filename%': pac_filename}) }}</a>
-            <span class="text-light">{{ app.user.email }}</span>
-            <a class="btn btn-outline-light btn-sm" href="{{ path('app_logout') }}">{{ 'base.menu.logout'|trans }}</a>
-        {% endif %}
+    </a>
 
-        {% set current_route = app.request.attributes.get('_route') %}
-        {% set route_params = app.request.attributes.get('_route_params')|default({}) %}
-        <ul class="navbar-nav ms-auto flex-row gap-2">
-            <li class="nav-item dropdown">
-                <a class="nav-link dropdown-toggle" href="#" id="dropdown-language" role="button"
-                    data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
-                    {{ app.request.locale|default('ru')|upper }}
-                </a>
-                <ul class="dropdown-menu dropdown-menu-end"  aria-labelledby="dropdown-language">
-                    <li>
-                        <a class="dropdown-item" href="{{ current_route ? path(current_route, route_params|merge({_locale: 'en'})) : path('app_proxy_index', {_locale: 'en'}) }}">English</a>
-                    </li>
-                    <li>
-                        <a class="dropdown-item" href="{{ current_route ? path(current_route, route_params|merge({_locale: 'ru'})) : path('app_proxy_index', {_locale: 'ru'}) }}">Русский</a>
-                    </li>
-                </ul>
-            </li>
-        </ul>
+    <!-- Кнопка-бургер для мобильных (видна до 992px) -->
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <!-- Сворачиваемая часть меню -->
+    <div class="collapse navbar-collapse" id="mainNav">
+        <!-- На мобильных: столбиком (flex-column) с выравниванием влево (align-items-start).
+             От 992px (lg): в строку (flex-lg-row), по центру по вертикали (align-items-lg-center) и на всю ширину (w-100) -->
+        <div class="d-flex flex-column flex-lg-row align-items-start align-items-lg-center gap-2 gap-lg-3 w-100 pt-3 pt-lg-0">
+            
+            <a class="nav-link text-light" href="{{ path('app_proxy_index') }}">{{ 'base.menu.proxies'|trans }}</a>
+            <a class="nav-link text-light" href="{{ path('app_rule_index') }}">{{ 'base.menu.rules'|trans }}</a>
+            
+            {% if is_granted('ROLE_ADMIN') %}
+                <!-- Добавлены классы nav-link text-light -->
+                <a class="nav-link text-light" href="{{ path('app_pac', { token: pac_token, filename: pac_filename }) }}">{{ 'base.menu.pacFile'|trans }}</a>
+                <a class="nav-link text-light" href="{{ path('app_pac_import') }}">{{ 'base.menu.import_pac_file'|trans }}</a>
+            {% endif %}
+            
+            {% if app.user %}
+                <a class="nav-link text-light" href="{{ path('app_pac_preview') }}">{{ 'base.menu.pac_contents'|trans({'%pac_filename%': pac_filename}) }}</a>
+            {% endif %}
+
+            <!-- Правая группа (email, выход, язык): на десктопе уходит вправо за счет ms-lg-auto -->
+            <div class="d-flex flex-column flex-lg-row align-items-start align-items-lg-center gap-2 gap-lg-3 ms-lg-auto mt-2 mt-lg-0">
+                {% if app.user %}
+                    <span class="text-light small">{{ app.user.email }}</span>
+                    <a class="btn btn-outline-light btn-sm" href="{{ path('app_logout') }}">{{ 'base.menu.logout'|trans }}</a>
+                {% endif %}
+
+                {% set current_route = app.request.attributes.get('_route') %}
+                {% set route_params = app.request.attributes.get('_route_params')|default({}) %}
+                <div class="dropdown">
+                    <a class="nav-link dropdown-toggle text-light" href="#" id="dropdown-language" role="button"
+                        data-bs-toggle="dropdown" aria-expanded="false">
+                        {{ app.request.locale|default('ru')|upper }}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-lg-end" aria-labelledby="dropdown-language">
+                        <li>
+                            <a class="dropdown-item" href="{{ current_route ? path(current_route, route_params|merge({_locale: 'en'})) : path('app_proxy_index', {_locale: 'en'}) }}">English</a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="{{ current_route ? path(current_route, route_params|merge({_locale: 'ru'})) : path('app_proxy_index', {_locale: 'ru'}) }}">Русский</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
     </div>
 </nav>
 <div class="container mt-3">

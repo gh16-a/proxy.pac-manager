@@ -6,23 +6,25 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Dto\PacRuleImportDto;
+use App\Dto\ProxyServerImportDto;
 use App\Enum\SchemeType;
 use InvalidArgumentException;
+use Symfony\Component\Translation\TranslatableMessage;
+
+use function Symfony\Component\Translation\t;
 
 class PacImportResult
 {
-    /** @var array<string, array{host: string, port: int, scheme: SchemeType}> */
-    public array $proxies = [];
-
-    /** @var array<int, array{pattern: string, host: string, port: int, scheme: SchemeType}> */
+    /** @var array<PacRuleImportDto>  */
     public array $rules = [];
 
-    /** @var array<int, string> паттерны с DIRECT или без распознанного прокси */
-    public array $directSkipped = [];
+    /** @var array<int, array{ message : TranslatableMessage, value : string , field : string } > не распознанные условия  */
+    public array $errors = [];
 
-    public function hasProxies(): bool
+    public function hasData(): bool
     {
-        return $this->proxies !== [];
+        return count($this->rules) !== 0;
     }
 }
 
@@ -43,7 +45,7 @@ final class PacFileParser
         // Условие не содержит ; и { — блок не перескакивает через предыдущие if
         // и не привязывает чужой домен к не своему прокси. return\s* — допускает return"..."
         if (!preg_match_all(
-            '/if\s*\(([^;{}]+?)\)\s*\{\s*return\s*["\']([^"\']*)["\']/is',
+            '/if\s*\(([^;{}]+?)\)\s*\{\s*return\s*["\']([^"\']*)["\'][\s;]*\}/is',
             $content,
             $blocks,
             PREG_SET_ORDER,
@@ -57,65 +59,110 @@ final class PacFileParser
         $types = join('|', array_map(static fn(SchemeType $s): string => preg_quote($s->value, '/'), SchemeType::cases()));
         $proxyRegex = '/\b(' . $types . ')[ \t]*([A-Za-z0-9][A-Za-z0-9._-]*):(\d{1,5})\b/i';
 
+        $proxies = [];
+        $rules = [];
+
         foreach ($blocks as $block) {
-            $condition = $block[1];
+            $condition = str_replace("\n", '', trim($block[1]));
             $returnValue = trim($block[2]);
 
             $scheme = null;
             $host = null;
             $port = null;
 
+            $proxy = null;
+
             if (preg_match($proxyRegex, $returnValue, $pm)) {
-                $scheme = SchemeType::tryFromNormalized($pm[1]);
+                $scheme = SchemeType::fromNormalized($pm[1]);
                 $host = $pm[2];
                 $port = (int) $pm[3];
 
-                $key = ($scheme->value ?? $pm[1]) . '-' . $host . ':' . $port;
-                $result->proxies[$key] = [
-                    'host' => $host,
-                    'port' => $port,
-                    'scheme' => $scheme,
-                ];
+                $newProxy = new ProxyServerImportDto(scheme: $scheme, host: $host, port: $port, field: $pm[0]);
+                $hash = $newProxy->getHash();
+
+                if (isset($proxies[$hash])) {
+                    // не допускать создания дубликатов
+                    $proxy = $proxies[$hash];
+                } else {
+                    // новый объект в кеше
+                    $proxy = $proxies[$hash] = $newProxy;
+                }
             }
 
-            if (!preg_match_all(
+            /** @var array<array{ pattern : string, field : string }> */
+            $matchedPatterns = [];
+
+            if (preg_match_all(
                 '/\b(?:shExpMatch|dnsDomainIs)\s*\(\s*[A-Za-z_$][\w$]*\s*,\s*[\'"]([^\'"]+)[\'"]\s*\)/i',
                 $condition,
                 $patterns,
+                PREG_SET_ORDER,
             )) {
-                continue;
+                // (shExpMatch|dnsDomainIs)(host, %s)
+                foreach ($patterns as $matches) {
+                    $matchedPatterns[] = ['pattern' => $matches[1], 'field' => $matches[0]];
+                    // исключение матча из полной строки условий
+                    $condition = trim(str_replace($matches[0], '', $condition));
+                }
             }
 
-            foreach ($patterns[1] as $pattern) {
-                if ($scheme === null) {
-                    $result->directSkipped[] = $pattern;
-                    continue;
+            if (preg_match_all(
+                '/\b(?:isInNet)\s*\(\s*[A-Za-z_$][\w$]*\s*,\s*[\'"](\d{1,3}(?:\.\d{1,3}){3})[\'"]\s*,\s*[\'"](\d{1,3}(?:\.\d{1,3}){3})[\'"]\)/i',
+                $condition,
+                $patterns,
+                PREG_SET_ORDER,
+            )) {
+                //isInNet(host, %s, %s)
+                foreach ($patterns as $matches) {
+                    $matchedPatterns[] = ['pattern' => "{$matches[1]}/{$matches[2]}", 'field' => $matches[0]];
+                    $condition = trim(str_replace($matches[0], '', $condition));
                 }
-                $result->rules[] = [
-                    'pattern' => $pattern,
-                    'host' => $host,
-                    'port' => $port,
-                    'scheme' => $scheme,
+            }
+
+            if (preg_match_all(
+                '/\b\s*[A-Za-z_$][\w$]*\s*===?\s*[\'"]([^\'"]+)[\'"]\s*/i',
+                $condition,
+                $patterns,
+                PREG_SET_ORDER,
+            )) {
+                // host == %s
+                foreach ($patterns as $matches) {
+                    $matchedPatterns[] = ['pattern' => $matches[1], 'field' => $matches[0]];
+                    $condition = trim(str_replace($matches[0], '', $condition));
+                }
+            }
+
+            $condition = trim(str_replace(['||', '&&'], '', $condition));
+
+            // фильтрация игнорируемых строк
+            $condition = preg_replace([
+                '/\b(?:isPlainHostName)\s*\(\s*[A-Za-z_$][\w$]*\s*\)/i', // isPlainHostName(host)
+                '/!?\s*[A-Za-z_$][\w$]*\s*/', // !varname|varnam
+            ], '', $condition);
+
+            if ($condition) {
+                $result->errors[] = [
+                    'value' => $condition,
+                    'field' => $block[0],
+                    'message' => t('import.parser.condition', [], 'validators'),
                 ];
+            }
+
+            foreach ($matchedPatterns as $matchedPattern) {
+                $dto = $proxy === null
+                    ? PacRuleImportDto::createDirect(
+                        rawPattern: $matchedPattern['pattern'],
+                        field: $matchedPattern['field'],
+                    ) : PacRuleImportDto::create(
+                        rawPattern: $matchedPattern['pattern'],
+                        proxy: $proxy,
+                        field: $matchedPattern['field'],
+                    );
+                $rules[$dto->getHash()] = $dto;
             }
         }
 
-        // Дедупликация по pattern + прокси
-        $seen = [];
-        $result->rules = array_values(array_filter(
-            $result->rules,
-            function (array $r) use (&$seen): bool {
-                $key = $r['pattern'] . '|'
-                    . $r['scheme']->value . '-' . $r['host'] . ':' . $r['port'];
-
-                if (isset($seen[$key])) {
-                    return false;
-                }
-                $seen[$key] = true;
-
-                return true;
-            },
-        ));
+        $result->rules = array_values($rules);
 
         return $result;
     }

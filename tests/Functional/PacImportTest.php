@@ -91,6 +91,15 @@ PAC
     if (dnsDomainIs(host, ".facebook.com") || dnsDomainIs(host, ".fbcdn.net") || dnsDomainIs(host, ".fbsbx.com") ) {
         return "SOCKS5 srv5:51080";
     }
+
+//isInNet(host, %s, %s)
+    if (isInNet(host, "1.1.1.1", "255.255.0.0")) {
+        return "SOCKS5 srv2:21080";
+    }          
+// host == %s
+    if (host == "99.88.77.66") {
+        return "SOCKS5 srv5:51080";
+    } 
 PAC
         );
 
@@ -127,6 +136,7 @@ PAC
                         'googlevideo.com',
                         '.stackoverflow.com',
                         '.linkedin.com',
+                        '1.1.1.1/255.255.0.0',
                     ],
                 ],
                 [
@@ -135,12 +145,12 @@ PAC
                         '.facebook.com',
                         '.fbcdn.net',
                         '.fbsbx.com',
+                        '99.88.77.66',
                     ],
                 ],
-            ] as $data
+            ] as ['proxy' => $proxy, 'newPatterns' => $newPatterns]
         ) {
-            ['proxy' => $proxy, 'newPatterns' => $newPatterns] = $data;
-            $this->assertEqualsCanonicalizing($newPatterns, array_intersect($newPatterns, array_map(static fn(PacRule $r) => $r->getPattern(), $proxy->getRules()->toArray())));
+            $this->assertEqualsCanonicalizing(array_intersect(array_map(static fn(PacRule $r) => $r->getPattern(), $proxy->getRules()->toArray(), $newPatterns)), $newPatterns);
         }
     }
 

@@ -8,15 +8,17 @@ use App\Enum\PatternType;
 use App\Service\Contracts\PatternExpressionInterface;
 use App\Tools\NetMaskHelper;
 
-class PatternExpression implements PatternExpressionInterface
+final class PatternExpression implements PatternExpressionInterface
 {
     protected string $pattern;
     protected PatternType $type;
+    protected string $varname;
 
-    public function transform(string $pattern, PatternType $type): string
+    public function transform(string $pattern, PatternType $type, string $varname = 'host'): string
     {
         $this->pattern = $pattern;
         $this->type = $type;
+        $this->varname = htmlspecialchars($varname, ENT_QUOTES, 'UTF-8');
 
         return $this->parse();
     }
@@ -37,7 +39,8 @@ class PatternExpression implements PatternExpressionInterface
 
         // содержит cidr сети
         $template = sprintf(
-            'isInNet(host, %s, %s)',
+            'isInNet(%s, %s, %s)',
+            $this->varname,
             json_encode($net, JSON_UNESCAPED_SLASHES),
             json_encode($prefix, JSON_UNESCAPED_SLASHES),
         );
@@ -55,7 +58,8 @@ class PatternExpression implements PatternExpressionInterface
     private function ipv4(string $value): string
     {
         $template = sprintf(
-            'shExpMatch(host, %s)',
+            '%s == %s',
+            $this->varname,
             json_encode($value, JSON_UNESCAPED_SLASHES),
         );
 
@@ -67,12 +71,13 @@ class PatternExpression implements PatternExpressionInterface
         return sprintf(
             match (true) {
                 // содержит символы "*?" для поиска
-                $this->type === PatternType::Wildcards => 'shExpMatch(host, %s)',
+                $this->type === PatternType::Wildcards => 'shExpMatch(%s, %s)',
                 // начинается с домена - проверяется точное соответствие
-                $this->type === PatternType::Domain => 'host == %s',
-                $this->type === PatternType::DottedDomain => 'dnsDomainIs(host, %s)',
-                default => 'dnsDomainIs(host, %s)',
+                $this->type === PatternType::Domain => '%s == %s',
+                $this->type === PatternType::DottedDomain => 'dnsDomainIs(%s, %s)',
+                default => 'dnsDomainIs(%s, %s)',
             },
+            $this->varname,
             json_encode($this->pattern, JSON_UNESCAPED_SLASHES),
         );
     }

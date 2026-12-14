@@ -3,7 +3,30 @@
 {% block title %}{{ 'page.import_file.title'|trans({'%pac_filename%': pac_filename}) }}{% endblock %}
 
 {% block body %}
-<div class="container mt-3">
+<div class="container mt-3 table-responsive">
+    {% if errors is defined and errors is not empty %}
+        <div class="mt-4">
+            <h3 class="text-danger">{{ 'page.import_file.errors.title'|trans }}({{ errors|length }}):</h3>
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th>{{ 'page.import_file.errors.table.message'|trans }}</th>
+                        <th>{{ 'page.import_file.errors.table.value'|trans }}</th>
+                        <th>{{ 'page.import_file.errors.table.field'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for error in errors %}
+                        <tr>
+                            <td class="text-danger">{{ error.message }}</td>
+                            <td>{{ error.value }}</td>
+                            <td><code>{{ error.field }}</code></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
     <h1 class="h3 mb-3">{{ 'page.import_file.subtitle'|trans({'%pac_filename%': pac_filename}) }}</h1>
 
     <div class="col-md-6">
