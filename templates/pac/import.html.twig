@@ -3,7 +3,7 @@
 {% block title %}{{ 'page.import_file.title'|trans({'%pac_filename%': pac_filename}) }}{% endblock %}
 
 {% block body %}
-<div class="container mt-3">
+<div class="container mt-3 table-responsive">
     {% if errors is defined and errors is not empty %}
         <div class="mt-4">
             <h3 class="text-danger">{{ 'page.import_file.errors.title'|trans }}({{ errors|length }}):</h3>
