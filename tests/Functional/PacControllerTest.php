@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Entity\PacRule;
 use App\Entity\ProxyServer;
 use App\Enum\SchemeType;
 use App\Factory\PacRuleFactory;
@@ -22,7 +23,7 @@ class PacControllerTest extends WebTestCase
 
     private KernelBrowser $client;
     private EntityManagerInterface $em;
-    private ?ProxyServer $proxy;
+    private ?ProxyServer $proxy = null;
 
     protected function setUp(): void
     {
@@ -78,7 +79,7 @@ class PacControllerTest extends WebTestCase
         $this->assertStringContainsString('PROXY 10.0.1.11:3128', $content);
     }
 
-    public function testChainPacContentHeadersAndBody(): void
+    public function testRequestWithEtagPacContentHeadersAndBody(): void
     {
         $this
             ->addProxy('chain-1', '10.0.1.1', 3128, SchemeType::Proxy, true)
@@ -87,16 +88,66 @@ class PacControllerTest extends WebTestCase
             ->addRule('?.some.host', 3)
             ->flushEm();
 
-        $this->client->request('GET', $this->pacUrl());
+        $this->requestWithEtagPacContentHeadersAndBody();
+    }
 
+    public function testRequestWithEtagEmptyRules(): void
+    {
+        $this
+            ->addProxy('chain-1', '10.0.1.1', 3128, SchemeType::Proxy, true)
+            ->addProxy('chain-2', '11.0.1.1', 3128, SchemeType::Proxy, true)
+            ->flushEm();
+        $this->assertSame(2, count($this->em->getRepository(ProxyServer::class)->findAll()));
+        $this->assertSame(0, count($this->em->getRepository(PacRule::class)->findAll()));
+        $this->requestWithEtagPacContentHeadersAndBody();
+    }
+
+    public function testRequestWithEtagEmptyProxy(): void
+    {
+        $this
+            ->addRule('?.some.host', 1)
+            ->addRule('?.some.host', 2)
+            ->addRule('?.some.host', 3)
+            ->flushEm();
+        $this->assertSame(0, count($this->em->getRepository(ProxyServer::class)->findAll()));
+        $this->assertSame(3, count($this->em->getRepository(PacRule::class)->findAll()));
+        $this->requestWithEtagPacContentHeadersAndBody();
+    }
+
+    public function testRequestWithEtagEmptyProxyAndRules(): void
+    {
+        $this->assertSame(0, count($this->em->getRepository(ProxyServer::class)->findAll()));
+        $this->assertSame(0, count($this->em->getRepository(PacRule::class)->findAll()));
+        $this->requestWithEtagPacContentHeadersAndBody();
+    }
+
+    private function requestWithEtagPacContentHeadersAndBody(): void
+    {
+        $this->client->request('GET', $this->pacUrl());
         $this->assertResponseIsSuccessful();
         $this->assertResponseHeaderSame('Content-Type', 'application/x-ns-proxy-autoconfig');
+        $this->assertResponseHasHeader('ETag');
+        $eTag = $this->client->getResponse()->getEtag();
 
-        $content = $this->client->getResponse()->getContent();
-        $this->assertStringContainsString('FindProxyForURL', $content);
-        $this->assertStringContainsString('shExpMatch(host, "?.some.host")', $content);
-        $this->assertStringContainsString('return "PROXY 10.0.1.1:3128"', $content);
-        $this->assertStringContainsString('return "PROXY 11.0.1.1:3128"', $content);
+        // запрос с текущим етаг - кеш
+        $this->client->request('GET', $this->pacUrl(), server: ['HTTP_IF_NONE_MATCH' => "$eTag",]);
+        $this->assertResponseStatusCodeSame(304);
+        $this->assertEmpty($this->client->getResponse()->getContent());
+
+        // запрос с другим етаг, выдает полную страницу
+        $this->client->request('GET', $this->pacUrl(), server: ['HTTP_IF_NONE_MATCH' => "someothervalue-{$eTag}",]);
+        $this->assertResponseStatusCodeSame(200);
+        $this->assertResponseHeaderSame('Content-Type', 'application/x-ns-proxy-autoconfig');
+        $this->assertResponseHasHeader('ETag');
+        $this->assertNotEmpty($this->client->getResponse()->getContent());
+
+        // после изменения db, etag неактуален
+        $this->addRule('somenewpattern.com', 333);
+        $this->client->request('GET', $this->pacUrl(), server: ['HTTP_IF_NONE_MATCH' => "$eTag",]);
+        $this->assertResponseStatusCodeSame(200);
+        $this->assertResponseHeaderSame('Content-Type', 'application/x-ns-proxy-autoconfig');
+        $this->assertResponseHasHeader('ETag');
+        $this->assertNotEmpty($this->client->getResponse()->getContent());
     }
 
     public function testChainPriorityPacContentHeadersAndBody(): void

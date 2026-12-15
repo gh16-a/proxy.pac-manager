@@ -39,24 +39,19 @@ class PacController
             throw new NotFoundHttpException('Unknown PAC token');
         }
 
-        $content = $this->generator->generate();
-        $etag = '"' . hash('sha256', $content) . '"';
-
-        $response = new Response($content, 200, [
+        $response = new Response('', 200, [
             'Content-Type' => 'application/x-ns-proxy-autoconfig',
-            'Cache-Control' => 'no-cache', // кэш обязан перепроверить, но 304 сделает это дешёвым
-            'ETag' => $etag,
         ]);
 
-        $lastModified = $this->generator->lastModified();
-
-        if ($lastModified !== null) {
-            $response->headers->set('Last-Modified', $lastModified->format('D, d M Y H:i:s') . ' GMT');
-        }
+        $response->setEtag($this->generator->eTag());
+        $response->setPublic();
+        $response->headers->addCacheControlDirective('no-cache', true);
 
         if ($response->isNotModified($request)) {
             return $response; // 304 с пустым телом — браузер использует локальную копию
         }
+
+        $response->setContent($this->generator->generate());
 
         return $response;
     }

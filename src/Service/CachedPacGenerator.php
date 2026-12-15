@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Contracts\PacGeneratorInterface;
-use DateTimeImmutable;
 use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -14,7 +13,7 @@ use Symfony\Contracts\Cache\ItemInterface;
 final readonly class CachedPacGenerator implements PacGeneratorInterface
 {
     public const CACHE_KEY_CONTENT = 'pac_file.content';
-    public const CACHE_KEY_MODIFIED = 'pac_file.last_modified';
+    public const CACHE_KEY_MODIFIED = 'pac_file.eTag';
 
     public function __construct(
         private PacGeneratorInterface $inner,
@@ -31,12 +30,12 @@ final readonly class CachedPacGenerator implements PacGeneratorInterface
         });
     }
 
-    public function lastModified(): ?DateTimeImmutable
+    public function eTag(): string
     {
-        return $this->cache->get(self::CACHE_KEY_MODIFIED, function (ItemInterface $item): ?DateTimeImmutable {
+        return $this->cache->get(self::CACHE_KEY_MODIFIED, function (ItemInterface $item): string {
             $item->expiresAfter(86400);
 
-            return $this->inner->lastModified();
+            return $this->inner->eTag();
         });
     }
 
