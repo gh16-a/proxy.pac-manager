@@ -8,13 +8,14 @@
     <link rel="stylesheet" href="{{ asset('css/style.css') }}"/>
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <style>body{padding-top:64px}.table td,.table th{vertical-align:middle}</style>
+    <style>.table td,.table th{vertical-align:middle}</style>
 </head>
-<body class="min-vh-100 d-flex flex-column">
-<nav class="navbar navbar-dark bg-dark fixed-top px-3 navbar-expand-lg">
+<body class="min-vh-100 d-flex flex-column mt-0 mp-0">
+<nav class="navbar navbar-dark bg-dark sticky-top px-3 navbar-expand-lg">
     <a class="navbar-brand" href="{{ path('app_proxy_index') }}">PAC Manager v{{ app_version.getVersion() }}
         {% if app_version.isProduction() %}
-            <span class="badge bg-danger ms-2">Production</span>
+            <br class="d-sm-none">
+            <span class="badge bg-danger d-sm-inline-block mt-1 mt-sm-0 ms-sm-2"  style="width: fit-content;">Production</span>
         {% endif %}
     </a>
 
@@ -92,5 +93,29 @@
         </span>
     </div>
 </footer>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const navbarCollapse = document.querySelector('.navbar .navbar-collapse');
+        if (!navbarCollapse) return;
+
+        let openScrollY = 0;
+        const scrollThreshold = 50; // Расстояние в пикселях, после которого меню закроется
+
+        // Запоминаем позицию скролла в момент открытия меню
+        navbarCollapse.addEventListener('shown.bs.collapse', function () {
+            openScrollY = window.scrollY;
+        });
+
+        // Отслеживаем прокрутку страницы
+        window.addEventListener('scroll', function () {
+            if (navbarCollapse.classList.contains('show')) {
+                if (Math.abs(window.scrollY - openScrollY) > scrollThreshold) {
+                    const bsCollapse = bootstrap.Collapse.getOrCreateInstance(navbarCollapse);
+                    bsCollapse.hide();
+                }
+            }
+        }, { passive: true });
+    });
+</script>
 </body>
 </html>
