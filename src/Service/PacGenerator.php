@@ -24,6 +24,7 @@ class PacGenerator implements PacGeneratorInterface
         private VersionService $vs,
         private TranslatorInterface $translator,
         private readonly PatternExpressionInterface $patternExpression,
+        private readonly string $appVersion = '',
         #[Autowire(param: 'app.pac.filename')]
         private readonly string $pacFilename = 'proxy.pac',
         #[Autowire(param: 'app.pac.bypass_local')]
@@ -95,10 +96,36 @@ js;
         ]);
     }
 
+    public function eTag(): string
+    {
+        $stats = $this->em->createQuery(
+            'SELECT 
+        (SELECT MAX(r1.updatedAt) FROM App\Entity\PacRule r1) AS ruleMax,
+        (SELECT COUNT(r2.id) FROM App\Entity\PacRule r2) AS ruleCount,
+        (SELECT MAX(p1.updatedAt) FROM App\Entity\ProxyServer p1) AS proxyMax,
+        (SELECT COUNT(p2.id) FROM App\Entity\ProxyServer p2) AS proxyCount
+     FROM App\Entity\PacRule root',
+        )
+            ->setMaxResults(1)
+            ->getOneOrNullResult();
+
+        if ($stats === null) {
+            // PacRule не данных
+            $stats = $this->em->createQuery(
+                'SELECT MAX(p.updatedAt) AS proxyMax, COUNT(p.id) AS proxyCount FROM App\Entity\ProxyServer p',
+            )->getSingleResult();
+        }
+
+        return sha1(json_encode([
+            $this->appVersion,
+            $stats,
+        ]));
+    }
+
     /**
      * дата последнего изменения списка прокси или правил.
      */
-    public function lastModified(): ?DateTimeImmutable
+    private function lastModified(): ?DateTimeImmutable
     {
         $ruleDate = $this->em->createQuery(
             'SELECT MAX(r.updatedAt) FROM App\Entity\PacRule r',
