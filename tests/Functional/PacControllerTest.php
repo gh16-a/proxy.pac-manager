@@ -7,6 +7,7 @@ namespace App\Tests\Functional;
 use App\Entity\PacRule;
 use App\Entity\ProxyServer;
 use App\Enum\SchemeType;
+use App\Enum\UserRole;
 use App\Factory\PacRuleFactory;
 use App\Factory\ProxyServerFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -231,7 +232,7 @@ class PacControllerTest extends WebTestCase
         if (!$user) {
             $user = new \App\Entity\User();
             $user->setEmail('test@example.com');
-            $user->setRoles(['ROLE_ADMIN']);
+            $user->setRoles([UserRole::ADMIN]);
             $user->setPassword(
                 $this->client->getContainer()->get('security.password_hasher')->hashPassword($user, 'testpass'),
             );

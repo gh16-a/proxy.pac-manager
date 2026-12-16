@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Enum\UserRole;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -12,9 +13,6 @@ use Symfony\Component\Security\Core\User\UserInterface;
 #[ORM\Table(name: 'app_user')]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
-    public const ROLE_USER = 'ROLE_USER';
-    public const ROLE_ADMIN = 'ROLE_ADMIN';
-
     #[ORM\Id, ORM\GeneratedValue(strategy: 'SEQUENCE'), ORM\Column]
     private ?int $id = null;
 
@@ -28,7 +26,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
      * @var list<string>
      */
     #[ORM\Column(type: 'json')]
-    private array $roles = [self::ROLE_USER];
+    private array $roles = [UserRole::USER->value];
 
     public function getId(): ?int
     {
@@ -65,43 +63,49 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getRoles(): array
     {
         $roles = $this->roles;
-        $roles[] = self::ROLE_USER;
+        $roles[] = UserRole::USER->value;
 
-        return array_unique($roles);
+        return array_values(array_unique($roles));
     }
 
     /**
-     * @param list<string> $roles
+     * @param list<UserRole|string> $roles
      */
     public function setRoles(array $roles): static
     {
-        $this->roles = array_values(array_unique($roles));
+        $this->roles = array_values(array_unique(array_map(
+            static fn(UserRole|string $r) => $r instanceof UserRole ? $r->value : UserRole::from($r)->value,
+            $roles,
+        )));
 
         return $this;
     }
 
-    public function addRole(string $role): static
+    public function addRole(UserRole|string $role): static
     {
-        if (!$this->hasRole($role)) {
-            $this->roles[] = $role;
+        $enumRole = $role instanceof UserRole ? $role : UserRole::from($role);
+
+        if (!$this->hasRole($enumRole)) {
+            $this->roles[] = $enumRole->value;
         }
 
         return $this;
     }
 
-    public function removeRole(string $role): static
+    public function removeRole(UserRole|string $role): static
     {
+        $strRole = $role instanceof UserRole ? $role->value : UserRole::from($role)->value;
         $this->roles = array_values(array_filter(
             $this->getRoles(),
-            static fn(string $r): bool => $r !== $role,
+            static fn(string $r): bool => $r !== $strRole,
         ));
 
         return $this;
     }
 
-    public function hasRole(string $role): bool
+    public function hasRole(UserRole $role): bool
     {
-        return in_array($role, $this->getRoles(), true);
+        return in_array($role->value, $this->getRoles(), true);
     }
 
     public function eraseCredentials(): void {}

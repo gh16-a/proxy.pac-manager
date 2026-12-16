@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Command;
 
 use App\Entity\User;
+use App\Enum\UserRole;
 use App\Story\UsersStory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -41,7 +42,7 @@ class CreateAdminCommandTest extends KernelTestCase
         $user = $em->getRepository(User::class)->findOneBy(['email' => 'new-admin@example.com']);
 
         $this->assertNotNull($user);
-        $this->assertContains('ROLE_ADMIN', $user->getRoles());
+        $this->assertContains(UserRole::ADMIN->value, $user->getRoles());
 
         // Проверяем, что пароль действительно захеширован и валиден
         $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
@@ -101,7 +102,7 @@ class CreateAdminCommandTest extends KernelTestCase
 
         $updatedUser = $em->getRepository(User::class)->findOneBy(['email' => $existingUser->getEmail()]);
         $this->assertNotNull($updatedUser);
-        $this->assertContains(User::ROLE_ADMIN, $updatedUser->getRoles());
+        $this->assertContains(UserRole::ADMIN->value, $updatedUser->getRoles());
 
         $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
         $this->assertTrue($hasher->isPasswordValid($updatedUser, $newPassword));
