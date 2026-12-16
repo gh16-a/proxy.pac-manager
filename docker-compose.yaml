@@ -14,16 +14,15 @@ services:
         build:
             context: .
             dockerfile: Dockerfile
+            target: prod
         restart: unless-stopped
         depends_on:
             db:
                 condition: service_healthy
         environment:
-            APP_ENV: ${APP_ENV:-dev}
-        volumes:
-            - ./:/var/www
-            - vendor_data:/var/www/vendor
-            - ./var:/var/www/var
+#            APP_ENV: ${APP_ENV:-dev}
+            APP_ENV: prod
+            APP_DEBUG: 0
 
     db:
         image: postgres:16-alpine
@@ -44,4 +43,4 @@ services:
 
 volumes:
     db_data:
-    vendor_data:
+
