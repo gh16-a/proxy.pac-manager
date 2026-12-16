@@ -18,5 +18,7 @@ RUN composer dump-autoload --optimize --no-dev \
 COPY docker/php/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
+COPY docker/php/conf.d/security.ini /usr/local/etc/php/conf.d/security.ini
+
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["php-fpm"]
