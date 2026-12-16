@@ -25,6 +25,11 @@ services:
             - vendor_data:/var/www/vendor
             - ./var:/var/www/var
 
+        logging:
+            driver: "json-file"
+            options:
+                max-size: "10m"
+                max-file: "5"
     db:
         image: postgres:16-alpine
         restart: unless-stopped
