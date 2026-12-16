@@ -29,17 +29,12 @@
         <!-- На мобильных: столбиком (flex-column) с выравниванием влево (align-items-start).
              От 992px (lg): в строку (flex-lg-row), по центру по вертикали (align-items-lg-center) и на всю ширину (w-100) -->
         <div class="d-flex flex-column flex-lg-row align-items-start align-items-lg-center gap-2 gap-lg-3 w-100 pt-3 pt-lg-0">
-            
-            <a class="nav-link text-light" href="{{ path('app_proxy_index') }}">{{ 'base.menu.proxies'|trans }}</a>
-            <a class="nav-link text-light" href="{{ path('app_rule_index') }}">{{ 'base.menu.rules'|trans }}</a>
-            
-            {% if is_granted('ROLE_ADMIN') %}
+            {% if app.user %}
+                <a class="nav-link text-light" href="{{ path('app_proxy_index') }}">{{ 'base.menu.proxies'|trans }}</a>
+                <a class="nav-link text-light" href="{{ path('app_rule_index') }}">{{ 'base.menu.rules'|trans }}</a>            
                 <!-- Добавлены классы nav-link text-light -->
                 <a class="nav-link text-light" href="{{ path('app_pac', { token: pac_token, filename: pac_filename }) }}">{{ 'base.menu.pacFile'|trans }}</a>
                 <a class="nav-link text-light" href="{{ path('app_pac_import') }}">{{ 'base.menu.import_pac_file'|trans }}</a>
-            {% endif %}
-            
-            {% if app.user %}
                 <a class="nav-link text-light" href="{{ path('app_pac_preview') }}">{{ 'base.menu.pac_contents'|trans({'%pac_filename%': pac_filename}) }}</a>
             {% endif %}
 
