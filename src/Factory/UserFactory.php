@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Factory;
 
 use App\Entity\User;
+use App\Enum\UserRole;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -46,11 +47,11 @@ final class UserFactory extends PersistentObjectFactory
 
     public function asUser(): static
     {
-        return $this->with(['roles' => [User::ROLE_USER]]);
+        return $this->with(['roles' => [UserRole::USER]]);
     }
 
     public function asAdmin(): static
     {
-        return $this->with(['roles' => [User::ROLE_ADMIN]]);
+        return $this->with(['roles' => [UserRole::ADMIN]]);
     }
 }

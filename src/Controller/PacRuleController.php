@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\PacRule;
+use App\Enum\UserRole;
 use App\Form\PacImportType;
 use App\Form\PacRuleType;
 use App\Service\PacFileParser;
@@ -20,7 +21,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 use function Symfony\Component\Translation\t;
 
-#[IsGranted('ROLE_USER')]
+#[IsGranted(UserRole::USER->value)]
 class PacRuleController extends AbstractController
 {
     public function __construct(private EntityManagerInterface $em) {}
@@ -78,7 +79,7 @@ class PacRuleController extends AbstractController
     }
 
     // в существующем контроллере (например, RuleController или PacController)
-    #[IsGranted('ROLE_ADMIN')]
+    #[IsGranted(UserRole::ADMIN->value)]
     #[Route('/pac/import', name: 'app_pac_import', methods: ['GET', 'POST'])]
     public function import(Request $request, PacFileParser $parser, PacImporter $importer): Response
     {

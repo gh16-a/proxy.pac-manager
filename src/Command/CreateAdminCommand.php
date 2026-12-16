@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Entity\User;
+use App\Enum\UserRole;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -71,7 +72,7 @@ class CreateAdminCommand extends Command
             $user->setPassword($this->hasher->hashPassword($user, $password));
             $user
                 ->setPassword($this->hasher->hashPassword($user, $password))
-                ->addRole(User::ROLE_ADMIN);
+                ->addRole(UserRole::ADMIN);
             $this->em->flush();
             $output->writeln($this->translator->trans('command.create_admin.password_updated', ['email' => $email]));
 
@@ -80,7 +81,7 @@ class CreateAdminCommand extends Command
 
         $user = new User();
         $user->setEmail($email)
-            ->addRole(User::ROLE_ADMIN)
+            ->addRole(UserRole::ADMIN)
             ->setPassword($this->hasher->hashPassword($user, $password));
 
         $this->em->persist($user);
