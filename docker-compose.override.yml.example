@@ -1,0 +1,32 @@
+services:
+  php:
+    build:
+      target: dev
+    environment:
+        APP_ENV: ${APP_ENV:-dev}
+        APP_DEBUG: 1
+    volumes:
+      - ./:/var/www
+      - ./var:/var/www/var
+      - vendor_data:/var/www/vendor
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    post_start:
+      - user: root
+        command: chown -R ${UID:-1000}:${GID:-1000} /var/www/vendor
+
+      - user: "${UID:-1000}:${GID:-1000}"
+        environment:
+          COMPOSER_HOME: /tmp/composer
+        command: >
+          sh -c '
+            LOCK_HASH=$$(sha256sum composer.lock 2>/dev/null | awk "{print \$$1}");
+            if [ ! -f vendor/autoload.php ] || [ ! -f vendor/.lock_hash ] || [ "$$(cat vendor/.lock_hash)" != "$$LOCK_HASH" ]; then
+              echo ">>> [POST_START] Зависимости изменились или отсутствуют. Запускаем composer install...";
+              composer install --no-interaction && echo "$$LOCK_HASH" > vendor/.lock_hash;
+            else
+              echo ">>> [POST_START] Зависимости актуальны, установка не требуется.";
+            fi
+          '
+volumes:
+    vendor_data:
