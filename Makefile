@@ -6,6 +6,8 @@
 -include .env.local
 export
 
+export APP_VERSION ?= dev
+
 # Base variables (can be overridden in .env.local or CLI)
 APP_ENV ?= dev
 DC ?= docker compose
@@ -152,6 +154,16 @@ up: guard-env-local ## $(DESC_UP)
 build: guard-env-local ## $(DESC_BUILD)
 	$(DC) --env-file .env.local up -d --build
 	@$(MAKE) --no-print-directory check-public-port
+
+.PHONY: deploy
+
+deploy: ## $(DESC_DEPLOY)
+	git fetch --tags --force
+	git pull --ff-only
+	@VERSION=$$(git describe --tags --match "v[0-9]*" --always | sed -e 's/^v//' -e 's/-g/-/'); \
+	echo "Deploying version: $$VERSION"; \
+	$(MAKE) APP_VERSION=$$VERSION --no-print-directory build
+	@$(MAKE) APP_VERSION=$$VERSION --no-print-directory migrate
 
 .PHONY: down
 down: ## $(DESC_DOWN)
