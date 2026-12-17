@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {% block body %}
-<h1 class="h3 mb-3">{{ 'page.rules.subtitle'|trans }}</h1>
+<h1 class="h3 my-3">{{ 'page.rules.subtitle'|trans }}</h1>
 
 <!-- Форма добавления правила внутри компактной карточки -->
 <div class="card mb-3">
@@ -54,7 +54,7 @@
         <tbody>
         {% for rule in rules %}
             {% set inactiveProxy = rule.proxy and not rule.proxy.isActive %}
-            <tr data-pattern="{{ rule.pattern }}">
+            <tr data-pattern="{{ rule.pattern }}" class="{{ not inactiveProxy ? 'testable' }}">
                 <td>{{ rule.priority }}</td>
                 <td>
                     <!-- Обрезка длинного правила на мобильном, полный текст по наведению -->
@@ -124,7 +124,7 @@ $(function () {
         var host = $(this).val().trim().toLowerCase();
         var hit = null;
         $('#rule-table tbody tr').show();
-        $('#rule-table tbody tr').each(function () {
+        $('#rule-table tbody tr.testable').each(function () {
             var el = $(this)
             if (lib.net.match(host, $(this).attr('data-pattern'))) {
                 el.attr('data-hit', hit ? 'secondary' : 'primary');
@@ -134,7 +134,7 @@ $(function () {
             }
         });
         if (hit) {
-            $('#rule-table tbody tr[data-hit=""]').hide();
+            $('#rule-table tbody tr:where(:not([data-hit]), [data-hit=""])').hide();
         }
 
         $('#test-result').removeClass().addClass('small mt-1');

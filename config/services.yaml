@@ -2,6 +2,9 @@ services:
     _defaults:
         autowire: true
         autoconfigure: true
+        # Автоматически передаём переменную во все сервисы, где есть аргумент string $appVersion
+        bind:
+            string $appVersion: '%app.version%'
 
     App\:
         resource: '../src/'
@@ -17,12 +20,17 @@ services:
     App\Contracts\PacGeneratorInterface: '@App\Service\PacGenerator'
 
 parameters:
+    # Если APP_VERSION не задана в окружении, подставится 'dev'
+    app.default_version: 'dev'
+    app.version: '%env(default:app.default_version:APP_VERSION)%'
     app.pac_token: '%env(PAC_TOKEN)%'
     app.pac.filename: '%env(string:PAC_FILENAME)%'
     env(PAC_BYPASS_LOCAL): 'true'
     app.pac.bypass_local: '%env(bool:PAC_BYPASS_LOCAL)%'
     env(PAC_CACHE_ENABLED): 'true'
     app.pac.cache_enabled: '%env(bool:PAC_CACHE_ENABLED)%'
+    env(RESORT_RULES): 'true'
+    app.pac.resort_rules: '%env(bool:RESORT_RULES)%'
 
 when@dev: &dev_services
     services:

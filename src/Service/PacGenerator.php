@@ -8,6 +8,7 @@ use App\Contracts\PacGeneratorInterface;
 use App\Entity\PacRule;
 use App\Enum\PatternType;
 use App\Service\Contracts\PatternExpressionInterface;
+use App\Service\Tools\RulesSorter;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,69 +24,53 @@ class PacGenerator implements PacGeneratorInterface
         private VersionService $vs,
         private TranslatorInterface $translator,
         private readonly PatternExpressionInterface $patternExpression,
+        private readonly string $appVersion = '',
         #[Autowire(param: 'app.pac.filename')]
         private readonly string $pacFilename = 'proxy.pac',
         #[Autowire(param: 'app.pac.bypass_local')]
         private readonly bool $bypassLocal = true,
+        #[Autowire(param: 'app.pac.resort_rules')]
+        private readonly bool $resortRules = true,
     ) {}
 
     public function generate(): string
     {
-        /** @var array<int, PatternType> $endRulesTypes проверки, требующие dnsResolve(), помещаются послеостальных правил */
-        $endRulesTypes = [
+        /** @var array<int, PatternType> $resolvedIpRulesTypes проверки, требующие dnsResolve(), помещаются послеостальных правил */
+        $resolvedIpRulesTypes = [
             PatternType::NetCidr,
             PatternType::NetMask,
             PatternType::NetIpv4,
         ];
 
         /** @var PacRule[] $resortedRules часть типов правил перенесена в конец списка */
-        $resortedRules = (function (array $rules, array $endListFilter) {
-            $rulesGroups = array_reduce(
-                $rules,
-                function (array $carry, PacRule $r) use ($endListFilter): array {
-                    if (in_array($r->getPatternType(), $endListFilter, true)) {
-                        $carry['after'][] = $r;
-                    } else {
-                        $carry['before'][] = $r;
-                    }
-
-                    return $carry;
-                },
-                [],
-            );
-
-            return array_merge($rulesGroups['before'] ?? [], $rulesGroups['after'] ?? []);
-        })(
-            $this->em->getRepository(PacRule::class)->findActiveForPacGeneration(),
-            $endRulesTypes
-        );
+        $resortedRules = $this->resortRules ? (new RulesSorter(endListFilter: $resolvedIpRulesTypes))
+            ->sort($this->findActiveForPacGeneration()) : $this->findActiveForPacGeneration();
 
         $isJsActivatedResolveIp = false;
         $body = [];
-        /** @var string $checkedJsVar используемое при подстановке имя переменной для анализа, например, "host","resolvedIp" */
-        $checkedJsVar = 'host';
+
         while ($rule = array_shift($resortedRules)) {
-            if (
-                !$isJsActivatedResolveIp
-                && in_array($rule->getPatternType(), $endRulesTypes, true)
-            ) {
+            $isResolvedIpRuleType = in_array($rule->getPatternType(), $resolvedIpRulesTypes, true);
+
+            if ($isResolvedIpRuleType && !$isJsActivatedResolveIp) {
                 // once adding script when catched type
                 $isJsActivatedResolveIp = true;
                 // началась секция проверки после dnsResolve()
-                $checkedJsVar = 'resolvedIp';
                 $body[] = <<<js
-    
-    if (resolvedIp === undefined) {
-        resolvedIp = resolveIp(host);
-    }
+    var resolvedIp = resolveIp(host);
+js;
+
+                if ($this->resortRules) {
+                    $body[] = <<<js
     // DNS не ответил, проверять ip адреса нет смысла
     if (!resolvedIp) {
         return "{$this->defaultTarget}";
     }
-
 js;
+                }
             }
-
+            /** @var string $checkedJsVar используемое при подстановке имя переменной для анализа, например, "host","resolvedIp" */
+            $checkedJsVar = $isResolvedIpRuleType ? 'resolvedIp' : 'host';
             $body[] = sprintf(
                 '    if (%s) { return %s; }',
                 $this->patternExpression->transform($rule->getPattern(), $rule->getPatternType(), $checkedJsVar),
@@ -111,10 +96,36 @@ js;
         ]);
     }
 
+    public function eTag(): string
+    {
+        $stats = $this->em->createQuery(
+            'SELECT 
+        (SELECT MAX(r1.updatedAt) FROM App\Entity\PacRule r1) AS ruleMax,
+        (SELECT COUNT(r2.id) FROM App\Entity\PacRule r2) AS ruleCount,
+        (SELECT MAX(p1.updatedAt) FROM App\Entity\ProxyServer p1) AS proxyMax,
+        (SELECT COUNT(p2.id) FROM App\Entity\ProxyServer p2) AS proxyCount
+     FROM App\Entity\PacRule root',
+        )
+            ->setMaxResults(1)
+            ->getOneOrNullResult();
+
+        if ($stats === null) {
+            // PacRule не данных
+            $stats = $this->em->createQuery(
+                'SELECT MAX(p.updatedAt) AS proxyMax, COUNT(p.id) AS proxyCount FROM App\Entity\ProxyServer p',
+            )->getSingleResult();
+        }
+
+        return sha1(json_encode([
+            $this->appVersion,
+            $stats,
+        ]));
+    }
+
     /**
      * дата последнего изменения списка прокси или правил.
      */
-    public function lastModified(): ?DateTimeImmutable
+    private function lastModified(): ?DateTimeImmutable
     {
         $ruleDate = $this->em->createQuery(
             'SELECT MAX(r.updatedAt) FROM App\Entity\PacRule r',
@@ -141,7 +152,6 @@ js;
     function resolveIp(host) {
         return ipRegex.test(host) ? host : dnsResolve(host);
     }
-    var resolvedIp;
 
 js;
     }
@@ -159,5 +169,13 @@ js;
         return "DIRECT";
     }
 js;
+    }
+
+    /**
+     * @return array<PacRule>
+     */
+    private function findActiveForPacGeneration(): array
+    {
+        return $this->em->getRepository(PacRule::class)->findActiveForPacGeneration();
     }
 }

@@ -5,7 +5,7 @@
 {% block body %}
 <div class="container mt-3 table-responsive">
     {% if errors is defined and errors is not empty %}
-        <div class="mt-4">
+        <div class="mt-1">
             <h3 class="text-danger">{{ 'page.import_file.errors.title'|trans }}({{ errors|length }}):</h3>
             <table class="table table-bordered table-striped">
                 <thead>
@@ -27,7 +27,7 @@
             </table>
         </div>
     {% endif %}
-    <h1 class="h3 mb-3">{{ 'page.import_file.subtitle'|trans({'%pac_filename%': pac_filename}) }}</h1>
+    <h1 class="h3 mb-0">{{ 'page.import_file.subtitle'|trans({'%pac_filename%': pac_filename}) }}</h1>
 
     <div class="col-md-6">
         {{ form_start(form, { attr: { novalidate: 'novalidate' } }) }}

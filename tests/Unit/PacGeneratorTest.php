@@ -163,6 +163,81 @@ class PacGeneratorTest extends TestCase
         $this->_assertDnsResolvingUsage($content);
     }
 
+    public function testNeedResolveIpRuleMovedToEnd(): void
+    {
+        $proxy = $this->makeProxy([
+            'name' => 'main',
+            'host' => '10.0.0.5',
+            'port' => 3128,
+        ]);
+        $first = $this->makeRule([
+            'pattern' => '1.2.3.4',
+            'priority' => 1,
+            'proxy' => $proxy,
+        ]);
+        $second = $this->makeRule([
+            'pattern' => 'low.example.com',
+            'priority' => 9,
+            'proxy' => $proxy,
+        ]);
+
+        // мок учитывает orderBy — как реальный репозиторий из базы
+        $content = $this->newGenerator([
+            'em' => $this->createEm([$proxy], [$second, $first]),
+        ])->generate();
+
+        $posHigh = strpos($content, 'resolvedIp == "1.2.3.4"');
+        $posLow = strpos($content, 'low.example.com');
+
+        $this->assertNotFalse($posHigh);
+        $this->assertNotFalse($posLow);
+        $this->assertLessThan(
+            $posHigh,
+            $posLow,
+            'Правило, не требующее dnsResolve(), должно идти раньше',
+        );
+        $this->_assertDnsResolvingUsage($content);
+    }
+
+    public function testNeedResolveIpRuleGoesByPriorityWhenResortOff(): void
+    {
+        $proxy = $this->makeProxy([
+            'name' => 'main',
+            'host' => '10.0.0.5',
+            'port' => 3128,
+        ]);
+        $first = $this->makeRule([
+            'pattern' => '1.2.3.4',
+            'priority' => 1,
+            'proxy' => $proxy,
+        ]);
+        $second = $this->makeRule([
+            'pattern' => 'low.example.com',
+            'priority' => 9,
+            'proxy' => $proxy,
+        ]);
+
+        // мок учитывает orderBy — как реальный репозиторий из базы
+        $content = $this->newGenerator(
+            [
+                'em' => $this->createEm([$proxy], [$second, $first]),
+            ],
+            resortRules: false,
+        )->generate();
+
+        $posHigh = strpos($content, 'resolvedIp == "1.2.3.4"');
+        $posLow = strpos($content, 'low.example.com');
+
+        $this->assertNotFalse($posHigh);
+        $this->assertNotFalse($posLow);
+        $this->assertLessThan(
+            $posLow,
+            $posHigh,
+            'Правило с меньшим приоритетом должно идти раньше',
+        );
+        $this->_assertDnsResolvingUsage($content);
+    }
+
     public function testRuleOfInactiveProxySkipped(): void
     {
         $active = $this->makeProxy([
@@ -460,7 +535,7 @@ class PacGeneratorTest extends TestCase
      *      em?      : EntityManagerInterface,
      * } $params
      */
-    private function newGenerator(array $params = []): PacGenerator
+    private function newGenerator(array $params = [], bool $resortRules = true): PacGenerator
     {
         $proxies = $params['proxies'] ?? [];
         $rules = $params['rules'] ?? [];
@@ -471,6 +546,7 @@ class PacGeneratorTest extends TestCase
             vs: $this->createVersionService(),
             translator: $this->getTranslator(),
             patternExpression: $this->getPatternExpression(),
+            resortRules: $resortRules,
         );
     }
 
