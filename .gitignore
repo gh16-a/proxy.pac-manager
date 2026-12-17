@@ -6,6 +6,7 @@
 composer.phar
 /tmp/
 *.bak
+**/.DS_Store
 
 ###> symfony/framework-bundle ###
 /.env.local

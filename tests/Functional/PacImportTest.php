@@ -150,7 +150,7 @@ PAC
                 ],
             ] as ['proxy' => $proxy, 'newPatterns' => $newPatterns]
         ) {
-            $this->assertEqualsCanonicalizing(array_intersect(array_map(static fn(PacRule $r) => $r->getPattern(), $proxy->getRules()->toArray(), $newPatterns)), $newPatterns);
+            $this->assertEqualsCanonicalizing(array_intersect(array_map(static fn(PacRule $r) => $r->getPattern(), $proxy->getRules()->toArray()), $newPatterns), $newPatterns);
         }
     }
 
