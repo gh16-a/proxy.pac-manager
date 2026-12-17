@@ -16,6 +16,7 @@ A complete reference of available `make` targets for managing the environment, D
 ## Docker Management
 * [`make up`](up.en.md) — start containers in detached mode
 * [`make build`](build.en.md) — rebuild images and start containers
+* [`make deploy`](deploy.en.md) — pull code, resolves the APP_VERSION from Git tags to rebuild images and start containers
 * [`make down`](down.en.md) — stop and remove containers while keeping volumes intact
 * [`make down-volumes`](down-volumes.en.md) — stop containers and permanently delete volumes and database data
 * [`make restart`](restart.en.md) — restart all project containers

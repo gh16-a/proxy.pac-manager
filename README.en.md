@@ -190,6 +190,7 @@ make help MAKE_LANG=en
 ### Docker Management & State
 * `make up` / `make down` / `make restart` — Start, stop, and restart containers (using `--env-file .env.local`).
 * `make build` — Rebuild Docker images and start containers.
+* `make deploy` - Pull code, rebuild images with APP_VERSION and restart containers, runs database migrations.
 * `make down-volumes` — Stop containers, remove Docker volumes, and wipe `POSTGRES_DATA_DIR` (if configured).
 * `make health` — Check container status, public port binding, and HTTP response.
 * `make ps` — List running containers.

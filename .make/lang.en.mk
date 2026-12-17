@@ -18,6 +18,7 @@ DESC_APP_ADMIN_CREATE = Create a user with ROLE_ADMIN or update existing passwor
 DESC_APP_PAC_GENERATE = Generate proxy.pac from current rules (defaults to --dry-run)
 DESC_UP               = Start containers in background
 DESC_BUILD            = Rebuild images and start containers
+DESC_DEPLOY			  = Pull code, rebuild images with APP_VERSION and restart containers, runs database migrations
 DESC_DOWN             = Stop and remove containers
 DESC_RESTART          = Restart containers
 DESC_PS               = Show status of running containers

@@ -65,6 +65,9 @@ RUN [ -f "$PHP_INI_DIR/php.ini-production" ] && mv "$PHP_INI_DIR/php.ini-product
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 RUN apk add --no-cache --virtual .composer-deps unzip
 
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
+
 COPY composer.json composer.lock symfony.lock ./
 RUN composer install --no-dev --no-scripts --no-interaction --no-autoloader --prefer-dist \
     && rm -rf /root/.composer
