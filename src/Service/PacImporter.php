@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Service;
 
-use App\Dto\PacRuleImportDto;
+use App\Dto\PacImportError;
+use App\Dto\PacImportResult;
+use App\Dto\PacParseResult;
 use App\Dto\ProxyServerImportDto;
 use App\Entity\PacRule;
 use App\Entity\ProxyServer;
@@ -16,22 +18,28 @@ class PacImporter
 {
     public function __construct(
         private EntityManagerInterface $em,
+        private PacFileParser $parser,
         private ValidatorInterface $validator,
     ) {}
 
-    /**
-     * @return array{
-     *   proxiesCreated: int,
-     *   rulesAdded: int, rulesSkipped: int,
-     *   errors: array<array{  message : string, value : string , field : ?string } >
-     * }
-     */
-    public function import(PacImportResult $result): array
+    public function import(string $pacContent): PacImportResult
+    {
+        $pacParseResult = $this->parser->parse($pacContent);
+
+        if (!$pacParseResult->rules) {
+            // правил для импорта нет, досрочный выход
+            return new PacImportResult(errors: $pacParseResult->errors);
+        }
+
+        return $this->process($pacParseResult);
+    }
+
+    private function process(PacParseResult $pacParseResult): PacImportResult
     {
         $proxiesCreated = 0;
         $rulesAdded = 0;
         $rulesSkipped = 0;
-        $errors = [];
+        $errors = $pacParseResult->errors;  // учтены ошибки парсинга файла
 
         /** @var array<string, ProxyServer> $existing список прокси из базы и вновь добавленных [ 'hashproxy1' => proxyServer1, ...] */
         $existing = [];
@@ -63,7 +71,7 @@ class PacImporter
         /** @var array<string> $filteredPatterns безусловная фильтрация в результате данных шаблонов */
         $filteredPatterns = $this->getFilteredPatterns();
 
-        foreach ($result->rules as $pacRuleDto) {
+        foreach ($pacParseResult->rules as $pacRuleDto) {
             $pattern = $pacRuleDto->getPattern();
 
             if (in_array($pattern, $filteredPatterns)) {
@@ -78,15 +86,15 @@ class PacImporter
                 foreach ($violations as $violation) {
                     $invalidValue = $violation->getInvalidValue();
                     // $violation->getMessage() уже переведено на текущую локаль из домена validators
-                    $errors[] = [
-                        'value' => match (true) {
+                    $errors[] = new PacImportError(
+                        value: match (true) {
                             is_scalar($invalidValue) => (string) $invalidValue,
                             $invalidValue instanceof Stringable => (string) $invalidValue,
                             default => $pacRuleDto->pattern->value,
                         },
-                        'field' => $pacRuleDto->field,
-                        'message' => $violation->getMessage(),
-                    ];
+                        field: $pacRuleDto->field,
+                        message: $violation->getMessage(),
+                    );
                 }
                 continue;
             }
@@ -128,12 +136,12 @@ class PacImporter
 
         $this->em->flush();
 
-        return [
-            'proxiesCreated' => $proxiesCreated,
-            'rulesAdded' => $rulesAdded,
-            'rulesSkipped' => $rulesSkipped,
-            'errors' => $errors,
-        ];
+        return new PacImportResult(
+            proxiesCreated: $proxiesCreated,
+            rulesAdded: $rulesAdded,
+            rulesSkipped: $rulesSkipped,
+            errors: $errors,
+        );
     }
 
     private function proxyServerExistingCacheKeyMaker(ProxyServer $p): string
