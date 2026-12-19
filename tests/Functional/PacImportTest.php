@@ -10,9 +10,11 @@ use App\Enum\SchemeType;
 use App\Story\ProxyServersStory;
 use App\Story\UsersStory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Field\FileFormField;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
@@ -151,6 +153,117 @@ PAC
             ] as ['proxy' => $proxy, 'newPatterns' => $newPatterns]
         ) {
             $this->assertEqualsCanonicalizing(array_intersect(array_map(static fn(PacRule $r) => $r->getPattern(), $proxy->getRules()->toArray()), $newPatterns), $newPatterns);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{
+     *     importedContent: string,
+     *     expectedError: ?string,
+     *     expectedTargetChanges: ?int
+     * }>
+     */
+    public static function importConditionOptions(): iterable
+    {
+        $ret = [];
+        $addItem = static fn(string $importedContent, ?string $expectedError = null, ?int $expectedTargetChanges = 0): array => compact('importedContent', 'expectedError', 'expectedTargetChanges');
+
+        yield 'valid ||'
+            => $addItem(
+                ' if (dnsDomainIs(host, "googlevideo.com") || dnsDomainIs(host, ".stackoverflow.com")) {
+        return "SOCKS5 srv2:21080";
+    }',
+                expectedTargetChanges: 1,
+            );
+
+        yield 'invalid &&'
+            => $addItem(
+                ' if (dnsDomainIs(host, "googlevideo.com") && dnsDomainIs(host, ".stackoverflow.com")) {
+        return "SOCKS5 srv2:21080";
+    }',
+                expectedError: 'import.parser.condition',
+            );
+
+        yield 'mix of invalid && and valid ||'
+            => $addItem(
+                ' if (dnsDomainIs(host, "googlevideo.com") && dnsDomainIs(host, ".stackoverflow.com")) {
+        return "SOCKS5 srv2:21080";
+    }',
+                expectedError: 'import.parser.condition',
+            );
+
+        yield '!dnsDomainIs(host, "url")'
+            => $addItem(
+                ' if (!dnsDomainIs(host, "googlevideo.com")) {
+        return "SOCKS5 srv2:21080";
+    }',
+                expectedError: 'import.parser.condition',
+            );
+
+        yield 'invalid params of dnsDomainIs'
+            => $addItem(
+                ' if (dnsDomainIs(host)) {
+        return "SOCKS5 srv2:21080";
+    }',
+                expectedError: 'import.parser.condition',
+            );
+
+        yield 'invalid someUnknownFunction()'
+            => $addItem(
+                ' if (someUnknownFunction(host, "googlevideo.com")) {
+        return "SOCKS5 srv2:21080";
+    }',
+                expectedError: 'import.parser.condition',
+            );
+
+        yield 'invalid someFunction(lalala)'
+            => $addItem(
+                ' if (someFunction(host, "googlevideo.com")) {
+        return "SOCKS5 srv2:21080";
+    }',
+                expectedError: 'import.parser.condition',
+            );
+    }
+
+    #[DataProvider('importConditionOptions')]
+    public function testImportCondition(string $importedContent, ?string $expectedError = null, ?int $expectedTargetChanges = 0): void
+    {
+        ProxyServersStory::load();
+        $this->logInAsAdmin();
+
+        $tmp = tempnam(sys_get_temp_dir(), 'pac');
+        file_put_contents($tmp, $importedContent);
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $proxiesRep = $em->getRepository(ProxyServer::class);
+
+        $proxiesStatBeforeImport = $this->formProxiesStat($proxiesRep->findAll());
+
+        $url = $this->generateUrl('app_pac_import');
+        $crawler = $this->client->request('GET', $url);
+        $form = $crawler->selectButton('Import')->form();
+        /** @var FileFormField $fileField */
+        $fileField = $form['pac_import[file]'];
+        $fileField->upload($tmp);
+
+        $this->client->submit($form);
+
+        if ($expectedError == null) {
+            $this->assertResponseRedirects($this->generateUrl('app_rule_index'));
+        } else {
+            $this->assertResponseIsSuccessful();
+            $content = $this->client->getResponse()->getContent();
+
+            $translator = self::getContainer()->get(TranslatorInterface::class);
+            $expectedMessage = $translator->trans($expectedError, [], 'validators', $_ENV['APP_LOCALE']);
+            $this->assertStringContainsString("<td class=\"text-danger\">{$expectedMessage}</td>", $content);
+        }
+
+        $proxiesStatAfterImport = $this->formProxiesStat($proxiesRep->findAll());
+        $targetChanges = array_values(array_diff($proxiesStatAfterImport['targets'], $proxiesStatBeforeImport['targets']));
+
+        if ($expectedTargetChanges !== null) {
+            $this->assertCount($expectedTargetChanges, $targetChanges, "Must be {$expectedTargetChanges} new proxy");
         }
     }
 

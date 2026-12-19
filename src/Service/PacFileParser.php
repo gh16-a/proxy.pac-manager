@@ -10,26 +10,26 @@ use App\Dto\PacRuleImportDto;
 use App\Dto\ProxyServerImportDto;
 use App\Enum\SchemeType;
 use InvalidArgumentException;
-use Symfony\Component\Translation\TranslatableMessage;
-
-use function Symfony\Component\Translation\t;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class PacImportResult
 {
     /** @var array<PacRuleImportDto>  */
     public array $rules = [];
 
-    /** @var array<int, array{ message : TranslatableMessage, value : string , field : string } > не распознанные условия  */
+    /** @var array<int, array{ message : string, value : string , field : string } > не распознанные условия  */
     public array $errors = [];
 
     public function hasData(): bool
     {
-        return count($this->rules) !== 0;
+        return !empty($this->rules) || !empty($this->errors);
     }
 }
 
 final class PacFileParser
 {
+    public function __construct(private TranslatorInterface $translator) {}
+
     /**
      * @throws InvalidArgumentException если не найдено ни одного правила
      */
@@ -132,20 +132,21 @@ final class PacFileParser
                 }
             }
 
-            $condition = trim(str_replace(['||', '&&'], '', $condition));
+            $condition = trim(str_replace(['||'], '', $condition));
 
             // фильтрация игнорируемых строк
             $condition = preg_replace([
                 '/\b(?:isPlainHostName)\s*\(\s*[A-Za-z_$][\w$]*\s*\)/i', // isPlainHostName(host)
-                '/!?\s*[A-Za-z_$][\w$]*\s*/', // !varname|varnam
+                '/!?\s*[A-Za-z_$][\w$]*(?!\s*\()/', // !varname|varnam
             ], '', $condition);
 
             if ($condition) {
                 $result->errors[] = [
                     'value' => $condition,
                     'field' => $block[0],
-                    'message' => t('import.parser.condition', [], 'validators'),
+                    'message' => $this->translator->trans('import.parser.condition', [], 'validators'),
                 ];
+                continue;
             }
 
             foreach ($matchedPatterns as $matchedPattern) {
