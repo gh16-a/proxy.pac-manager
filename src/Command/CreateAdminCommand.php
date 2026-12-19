@@ -69,7 +69,6 @@ class CreateAdminCommand extends Command
                 return Command::FAILURE;
             }
 
-            $user->setPassword($this->hasher->hashPassword($user, $password));
             $user
                 ->setPassword($this->hasher->hashPassword($user, $password))
                 ->addRole(UserRole::ADMIN);

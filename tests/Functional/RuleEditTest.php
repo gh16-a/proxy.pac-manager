@@ -119,46 +119,13 @@ class RuleEditTest extends WebTestCase
         $this->assertSame(5, $reloaded->getPriority());
     }
 
-    public function testEmptyPatternIsRejected(): void
-    {
-        $rule = $this->seedRule('*.corp.example', 1);
-
-        $this->clearTestKernel();
-
-        $this->logInAsAdmin();
-
-        $url = $this->generateUrl('app_rule_edit', ['id' => $rule->getId()]);
-        $crawler = $this->client->request('GET', $url);
-        $form = $crawler->selectButton('Save')->form();
-        $prefix = $form->getName();
-        $form[$prefix . '[pattern]'] = '';
-
-        $this->client->submit($form);
-
-        // Symfony возвращает 422 на невалидную форму; принимаем и 200 —
-        // код ответа не суть теста, суть — ошибка валидации и неизменные данные
-        $statusCode = $this->client->getResponse()->getStatusCode();
-        $this->assertTrue(
-            in_array($statusCode, [200, 422], true),
-            "Expected 200 or 422, got {$statusCode}",
-        );
-
-        // ошибка валидации обязана быть видимой пользователю
-        $translator = $this->client->getContainer()->get('translator');
-        $translator->setlocale('en');
-        $message = $translator->trans('This value should not be blank.', [], 'validators');
-        $this->assertStringContainsString($message, $this->client->getResponse()->getContent());
-
-        $this->clearTestKernel();
-        $reloaded = $this->em->find(PacRule::class, $rule->getId());
-        $this->assertSame('*.corp.example', $reloaded->getPattern());
-    }
-
     /**
      * @return array< string, array{targetPattern : string, expectedMessage : string} >
      */
     public static function invalidPatternOptions(): array
     {
+        $r['""'] = ['targetPattern' => '', 'expectedMessage' => 'This value should not be blank.'];
+        ;
         $r['bad ipv4'] = ['targetPattern' => '4.4.444.33', 'expectedMessage' => 'form.rule.pattern.invalid_ipv4'];
         $r['bad domain'] = ['targetPattern' => '4.4.1333.33', 'expectedMessage' => 'form.rule.pattern.invalid_domain'];
         $r['bad net/cidr'] = ['targetPattern' => '4.4.144.33/33', 'expectedMessage' => 'form.rule.pattern.invalid_cidr'];

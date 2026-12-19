@@ -8,7 +8,6 @@ use App\Entity\PacRule;
 use App\Enum\UserRole;
 use App\Form\PacImportType;
 use App\Form\PacRuleType;
-use App\Service\PacFileParser;
 use App\Service\PacImporter;
 use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
@@ -81,7 +80,7 @@ class PacRuleController extends AbstractController
     // в существующем контроллере (например, RuleController или PacController)
     #[IsGranted(UserRole::ADMIN->value)]
     #[Route('/pac/import', name: 'app_pac_import', methods: ['GET', 'POST'])]
-    public function import(Request $request, PacFileParser $parser, PacImporter $importer): Response
+    public function import(Request $request, PacImporter $importer): Response
     {
         $form = $this->createForm(PacImportType::class);
         $form->handleRequest($request);
@@ -90,33 +89,30 @@ class PacRuleController extends AbstractController
             $content = file_get_contents($form->get('file')->getData()->getPathname());
 
             try {
-                $result = $parser->parse($content);
+                $importResult = $importer->import($content);
             } catch (InvalidArgumentException $e) {
                 $this->addFlash('error', $e->getMessage());
 
                 return $this->redirectToRoute('app_pac_import');
             }
 
-            if (!$result->hasData()) {
+            if (!$importResult->hasData() && !$importResult->hasErrors()) {
                 $this->addFlash('error', 'flash.import_file_empty');
 
                 return $this->redirectToRoute('app_pac_import');
             }
 
-            $stats = $importer->import($result);
             $this->addFlash(
                 'success',
                 t('flash.import_stats', [
-                    '%proxies%' => $stats['proxiesCreated'],
-                    '%rules%' => $stats['rulesAdded'],
-                    '%duplicates%' => $stats['rulesSkipped'],
+                    '%proxies%' => $importResult->proxiesCreated,
+                    '%rules%' => $importResult->rulesAdded,
+                    '%duplicates%' => $importResult->rulesSkipped,
                 ]),
             );
 
-            $errors = array_merge($result->errors, $stats['errors']);
-
-            if ($errors) {
-                return $this->render('pac/import.html.twig', ['form' => $form, 'errors' => $errors]);
+            if ($importResult->hasErrors()) {
+                return $this->render('pac/import.html.twig', ['form' => $form, 'errors' => $importResult->errors]);
             }
 
             return $this->redirectToRoute('app_rule_index');

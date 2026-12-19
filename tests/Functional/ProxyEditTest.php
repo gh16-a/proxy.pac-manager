@@ -12,6 +12,7 @@ use App\Factory\ProxyServerFactory;
 use App\Story\ProxyServersStory;
 use App\Story\UsersStory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
@@ -81,6 +82,69 @@ class ProxyEditTest extends WebTestCase
         $this->assertSame('*.added-via-test.local', end($saved)->getPattern());
         $this->assertSame($proxy->getId(), end($saved)->getProxy()->getId());
         $this->assertSame(SchemeType::Socks5, end($saved)->getProxy()->getScheme());
+    }
+
+    /**
+     * @return array<array{ host : string, expectedHostError : string }>
+     */
+    public static function submitInvalidHostProvider(): array
+    {
+        $addItem = static fn(string $host, string $err) => [$host => [
+            'host' => $host,
+            'expectedHostError' => $err,
+        ]];
+        $ret = [];
+        $ret += $addItem('', 'form.proxy.host.required');
+        $ret += $addItem(str_pad('', 300, 'a'), 'This value is too long. It should have 255 characters or less.');
+        $ret += $addItem(
+            '300.1.2.3',
+            'Invalid proxy host or IP address (e.g., 10.0.0.1 or https://example.com). '
+                . '[1] This value is not a valid IP address. [2] Invalid proxy host or IP address (e.g., 10.0.0.1 or https://example.com).',
+        );
+        $ret += $addItem(
+            'my_proxy.local',
+            'Invalid proxy host or IP address (e.g., 10.0.0.1 or https://example.com). '
+                . '[1] This value is not a valid IP address. [2] This value is not a valid hostname.',
+        );
+        $ret += $addItem(
+            '.myproxy.local',
+            'Invalid proxy host or IP address (e.g., 10.0.0.1 or https://example.com). '
+                . '[1] This value is not a valid IP address. [2] This value is not a valid hostname.',
+        );
+        $ret += $addItem(
+            '?myproxy.local',
+            'Invalid proxy host or IP address (e.g., 10.0.0.1 or https://example.com). '
+                . '[1] This value is not a valid IP address. [2] This value is not a valid hostname.',
+        );
+        $ret += $addItem(
+            '_myproxy.local',
+            'Invalid proxy host or IP address (e.g., 10.0.0.1 or https://example.com). '
+                . '[1] This value is not a valid IP address. [2] This value is not a valid hostname.',
+        );
+
+        return $ret;
+    }
+
+    #[DataProvider('submitInvalidHostProvider')]
+    public function testSubmitInvalidHostExpectedError(string $host, string $expectedHostError): void
+    {
+        $this->logInAsAdmin();
+        $proxy = $this->seedProxy('corp', '10.0.2.1', 3128, [
+            ['existing.example', 1],
+        ], type: SchemeType::Socks5);
+
+        $url = $this->generateUrl('app_proxy_edit', ['id' => $proxy->getId()]);
+        $crawler = $this->client->request('GET', $url);
+        $form = $crawler->selectButton('Save')->form();
+        $prefix = $form->getName();
+
+        $form[$prefix . '[host]'] = "$host";
+        $this->client->submit($form);
+
+        $translator = $this->client->getContainer()->get('translator');
+        $translator->setlocale('en');
+        $message = $translator->trans($expectedHostError, [], 'validators');
+        $this->assertStringContainsString($message, $this->client->getResponse()->getContent());
     }
 
     public function testRemovingRuleOnlyUnlinkinItFromRules(): void

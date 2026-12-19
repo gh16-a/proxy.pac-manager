@@ -53,6 +53,9 @@ COPY docker/php/conf.d/*.ini "$PHP_INI_DIR/conf.d/"
 RUN mkdir -p var \
     && chown -R www-data:www-data var
 
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
+
 # ====== PROD =========
 FROM base AS prod
 
@@ -65,9 +68,6 @@ RUN [ -f "$PHP_INI_DIR/php.ini-production" ] && mv "$PHP_INI_DIR/php.ini-product
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 RUN apk add --no-cache --virtual .composer-deps unzip
 
-ARG APP_VERSION=dev
-ENV APP_VERSION=${APP_VERSION}
-
 COPY composer.json composer.lock symfony.lock ./
 RUN composer install --no-dev --no-scripts --no-interaction --no-autoloader --prefer-dist \
     && rm -rf /root/.composer
@@ -76,6 +76,9 @@ COPY . .
 RUN composer dump-autoload --optimize --no-dev --classmap-authoritative \
     && rm /usr/bin/composer \
     && apk del .composer-deps
+
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
 
 RUN php bin/console cache:clear --no-warmup \
     && php bin/console cache:warmup \
