@@ -6,37 +6,23 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Dto\PacImportError;
+use App\Dto\PacParseResult;
 use App\Dto\PacRuleImportDto;
 use App\Dto\ProxyServerImportDto;
 use App\Enum\SchemeType;
 use InvalidArgumentException;
-use Symfony\Component\Translation\TranslatableMessage;
-
-use function Symfony\Component\Translation\t;
-
-class PacImportResult
-{
-    /** @var array<PacRuleImportDto>  */
-    public array $rules = [];
-
-    /** @var array<int, array{ message : TranslatableMessage, value : string , field : string } > не распознанные условия  */
-    public array $errors = [];
-
-    public function hasData(): bool
-    {
-        return count($this->rules) !== 0;
-    }
-}
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class PacFileParser
 {
+    public function __construct(private TranslatorInterface $translator) {}
+
     /**
      * @throws InvalidArgumentException если не найдено ни одного правила
      */
-    public function parse(string $content): PacImportResult
+    public function parse(string $content): PacParseResult
     {
-        $result = new PacImportResult();
-
         // Комментарии: /* ... */ и однострочные // — но только на границе строки
         // или после ;/}/пробела, чтобы не портить строки вида "e.com/path//x" и http://
         $content = (string) preg_replace('#/\*.*?\*/#s', ' ', $content);
@@ -61,6 +47,7 @@ final class PacFileParser
 
         $proxies = [];
         $rules = [];
+        $errors = [];
 
         foreach ($blocks as $block) {
             $condition = str_replace("\n", '', trim($block[1]));
@@ -132,20 +119,21 @@ final class PacFileParser
                 }
             }
 
-            $condition = trim(str_replace(['||', '&&'], '', $condition));
+            $condition = trim(str_replace(['||'], '', $condition));
 
             // фильтрация игнорируемых строк
             $condition = preg_replace([
                 '/\b(?:isPlainHostName)\s*\(\s*[A-Za-z_$][\w$]*\s*\)/i', // isPlainHostName(host)
-                '/!?\s*[A-Za-z_$][\w$]*\s*/', // !varname|varnam
+                '/!?\s*[A-Za-z_$][\w$]*(?!\s*\()/', // !varname|varnam
             ], '', $condition);
 
             if ($condition) {
-                $result->errors[] = [
-                    'value' => $condition,
-                    'field' => $block[0],
-                    'message' => t('import.parser.condition', [], 'validators'),
-                ];
+                $errors[] = new PacImportError(
+                    value: $condition,
+                    field: $block[0],
+                    message: $this->translator->trans('import.parser.condition', [], 'validators'),
+                );
+                continue;
             }
 
             foreach ($matchedPatterns as $matchedPattern) {
@@ -162,8 +150,9 @@ final class PacFileParser
             }
         }
 
-        $result->rules = array_values($rules);
-
-        return $result;
+        return new PacParseResult(
+            rules: array_values($rules),
+            errors: $errors,
+        );
     }
 }

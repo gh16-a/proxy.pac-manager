@@ -19,6 +19,7 @@ DESC_APP_PAC_GENERATE = Generate proxy.pac from current rules (defaults to --dry
 DESC_UP               = Start containers in background
 DESC_BUILD            = Rebuild images and start containers
 DESC_DEPLOY			  = Pull code, rebuild images with APP_VERSION and restart containers, runs database migrations
+DESC_UPDATE_IMAGES := Pull latest Docker images, rebuild without cache and restart containers
 DESC_DOWN             = Stop and remove containers
 DESC_RESTART          = Restart containers
 DESC_PS               = Show status of running containers
