@@ -1,6 +1,6 @@
 services:
     nginx:
-        image: nginx:1.27-alpine
+        image: nginx:alpine
         restart: unless-stopped
         ports:
             - "${HTTP_PORT:-8080}:80"
@@ -17,13 +17,12 @@ services:
             target: prod
             args:
                 APP_VERSION: ${APP_VERSION:-dev}
+
         restart: unless-stopped
         depends_on:
             db:
                 condition: service_healthy
         environment:
-            APP_VERSION: ${APP_VERSION:-dev}
-#            APP_ENV: ${APP_ENV:-dev}
             APP_ENV: prod
             APP_DEBUG: 0
 
