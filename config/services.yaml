@@ -13,7 +13,11 @@ services:
             - '../src/Story/'
             - '../src/Factory/'
             - '../src/Entity/'
+            - '../src/Enum/'
+            - '../src/Dto/'
+            - '../src/ValueObject/'
             - '../src/Kernel.php'
+            - '../src/Tools/'
     App\Service\VersionService:
         arguments:
             $version: '%env(string:APP_VERSION)%'

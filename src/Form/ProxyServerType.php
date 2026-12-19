@@ -6,6 +6,7 @@ namespace App\Form;
 
 use App\Entity\ProxyServer;
 use App\Enum\SchemeType;
+use App\Validator\ProxyHostRequirements;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
@@ -32,7 +33,9 @@ class ProxyServerType extends AbstractType
             ->add('host', TextType::class, [
                 'label' => 'form.proxy.host',
                 'empty_data' => '',
-                'constraints' => [new Assert\NotBlank(message: 'form.proxy.host.required')],
+                'constraints' => [
+                    new ProxyHostRequirements(),
+                ],
             ])
             ->add('port', IntegerType::class, [
                 'label' => 'form.proxy.port',
