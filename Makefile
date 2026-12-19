@@ -129,9 +129,9 @@ env-setup: guard-not-running ## $(DESC_ENV_SETUP)
 		$(MAKE) --no-print-directory guard-env-local && \
 		exec $(MAKE) --no-print-directory env-setup; \
 	fi
-	@$(MAKE) --no-print-directory up install migrate admin-init health
+	@$(MAKE) --no-print-directory deploy admin-init health
 	@$(MAKE) sf --no-print-directory cache:warmup
-	@echo "==== $(ADMIN_EMAIL) / $(ADMIN_PASSWORD) === "
+	@echo "==== Login with \033[32m$(ADMIN_EMAIL) / \033[32m$(ADMIN_PASSWORD) === "
 
 # --- $(SEC_APP) ---
 
